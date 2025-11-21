@@ -101,8 +101,8 @@ Uygulama `http://localhost:5173` adresinde çalışacaktır.
 ### İlk Giriş
 
 **Admin Hesabı:**
-- Email: admin@example.com
-- Password: admin123
+- Email: 
+- Password: 
 
 **Öğrenci Hesabı:**
 - Kayıt ol butonundan yeni hesap oluşturun
