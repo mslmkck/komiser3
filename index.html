@@ -2,7 +2,10 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Komiser Yardımcılığı Hazırlık</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -16,27 +19,54 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
       /* Base styles */
+      * {
+        -webkit-tap-highlight-color: transparent;
+      }
+      
+      html {
+        /* iOS Safari viewport fix */
+        height: 100%;
+        height: -webkit-fill-available;
+        /* Prevent text size adjustment on orientation change */
+        -webkit-text-size-adjust: 100%;
+        /* Smooth scrolling */
+        scroll-behavior: smooth;
+      }
+      
       body { 
         font-family: 'Inter', sans-serif;
-        /* iOS Safari scroll fix */
-        -webkit-overflow-scrolling: touch;
+        margin: 0;
+        padding: 0;
         /* Viewport height fix for mobile browsers */
         min-height: 100vh;
         min-height: -webkit-fill-available;
+        /* iOS Safari smooth scroll */
+        -webkit-overflow-scrolling: touch;
         /* Prevent bounce scroll on iOS */
-        overscroll-behavior-y: none;
+        overscroll-behavior-y: contain;
+        /* Better font rendering */
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
       }
-      body.light { background-color: #f3f4f6; }
+      
+      body.light { background-color: #f8fafc; }
       body.dark { background-color: #111827; }
       
-      /* iOS Safari viewport fix */
-      html {
-        height: -webkit-fill-available;
+      /* Root container - NO fixed positioning */
+      #root {
+        min-height: 100vh;
+        min-height: -webkit-fill-available;
+        width: 100%;
+        overflow-x: hidden;
       }
       
       /* Safe area support for iOS notch */
       .pb-safe {
         padding-bottom: env(safe-area-inset-bottom);
+      }
+      
+      .pt-safe {
+        padding-top: env(safe-area-inset-top);
       }
       
       /* Sticky positioning fix for iOS */
@@ -45,14 +75,26 @@
         position: sticky;
       }
       
-      /* Prevent iOS Safari from hiding header on scroll */
-      #root {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        overflow: hidden;
+      /* Prevent horizontal scroll */
+      body, #root {
+        overflow-x: hidden;
+      }
+      
+      /* Better touch scrolling for mobile */
+      .overflow-y-auto,
+      .overflow-auto {
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+      }
+      
+      /* Fix for iOS input zoom */
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+      
+      /* Prevent pull-to-refresh on mobile */
+      body {
+        overscroll-behavior-y: contain;
       }
     </style>
   <script type="importmap">
