@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Hexagon, Mail, Lock, ArrowRight, AlertCircle, User } from 'lucide-react';
-import { UserRole } from '../types';
 
 interface LoginViewProps {
   onLogin: (email: string, pass: string) => void;
@@ -65,16 +64,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
     setConfirmPassword('');
   };
 
-  // Helper to set demo credentials
-  const fillCredentials = (role: UserRole) => {
-    if (role === 'admin') {
-      setEmail('admin@platform.com');
-      setPassword('admin123');
-    } else {
-      setEmail('ahmet@email.com');
-      setPassword('student123');
-    }
-  };
+
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 font-sans">
@@ -229,27 +219,6 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
               </button>
             </p>
           </div>
-
-          {/* Demo Login Helpers - Only show in login mode */}
-          {!isRegisterMode && (
-            <div className="mt-8 pt-6 border-t border-gray-100">
-              <p className="text-xs text-gray-400 text-center mb-4 font-bold uppercase tracking-wider">Hızlı Giriş (Demo)</p>
-              <div className="grid grid-cols-2 gap-3">
-                <button 
-                  onClick={() => fillCredentials('student')}
-                  className="py-2 px-4 bg-gray-50 hover:bg-gray-100 border border-gray-200 dark:border-gray-700 rounded-lg text-xs font-bold text-gray-600 dark:text-gray-400 transition-colors"
-                >
-                  Öğrenci Girişi
-                </button>
-                <button 
-                  onClick={() => fillCredentials('admin')}
-                  className="py-2 px-4 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg text-xs font-bold text-purple-600 transition-colors"
-                >
-                  Yönetici Girişi
-                </button>
-              </div>
-            </div>
-          )}
 
         </div>
       </div>
