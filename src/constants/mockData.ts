@@ -28,24 +28,50 @@ export const INITIAL_DATA: Subject[] = [
         content: "# Türkiye Büyük Millet Meclisi (TBMM)\nYasama yetkisi Türk Milleti adına Türkiye Büyük Millet Meclisinindir. Bu yetki devredilemez.\n\n- TBMM 600 milletvekilinden oluşur.\n- Milletvekili seçilme yaşı 18'dir.\n- Seçimler 5 yılda bir yapılır.\n\nNot: Cumhurbaşkanlığı seçimleri ile milletvekili genel seçimleri birlikte yapılır."
       }
     ],
-    questions: [
+    tests: [
       {
         id: 1,
-        text: "1982 Anayasası'na göre, aşağıdakilerden hangisi değiştirilemeyecek hükümlerden biri değildir?",
-        options: ["Devletin şeklinin Cumhuriyet olduğu", "Bayrağın şekli", "Başkentin Ankara olduğu", "Milletvekili sayısı", "İstiklal Marşı"],
-        correctAnswer: 3,
-        explanation: "Milletvekili sayısı Anayasa'da belirtilir ancak değiştirilemez hükümler (ilk 3 madde) arasında yer almaz.",
-        subjectId: '1'
+        title: "Test 1",
+        description: "Anayasa Hukuku - Temel Kavramlar",
+        questionCount: 20,
+        difficulty: 'Kolay' as const,
+        questions: [
+          {
+            id: 1,
+            text: "1982 Anayasası'na göre, aşağıdakilerden hangisi değiştirilemeyecek hükümlerden biri değildir?",
+            options: ["Devletin şeklinin Cumhuriyet olduğu", "Bayrağın şekli", "Başkentin Ankara olduğu", "Milletvekili sayısı", "İstiklal Marşı"],
+            correctAnswer: 3,
+            explanation: "Milletvekili sayısı Anayasa'da belirtilir ancak değiştirilemez hükümler (ilk 3 madde) arasında yer almaz.",
+            subjectId: '1',
+            testId: 1
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: "Test 2",
+        description: "Anayasa Hukuku - Yasama Organı",
+        questionCount: 25,
+        difficulty: 'Orta' as const,
+        questions: []
+      },
+      {
+        id: 3,
+        title: "Test 3",
+        description: "Anayasa Hukuku - Yürütme ve Yargı",
+        questionCount: 30,
+        difficulty: 'Zor' as const,
+        questions: []
       }
     ]
   },
-  { id: '2', title: 'İdare Hukuku', description: 'İdari teşkilat, kamu personeli ve idari işlem teorisi.', icon: 'building', color: '#f59e0b', questionCount: 120, progress: 40, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "İdare hukuku notları buraya eklenecek."}] },
-  { id: '3', title: 'İnkılap Tarihi', description: 'Osmanlı son dönem, Milli Mücadele ve Atatürk İlkeleri.', icon: 'flag', color: '#ec4899', questionCount: 100, progress: 20, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "İnkılap tarihi notları buraya eklenecek."}] },
-  { id: '4', title: 'Genel Kültür', description: 'Tarih, coğrafya, güncel olaylar ve uluslararası kuruluşlar.', icon: 'globe', color: '#14b8a6', questionCount: 60, progress: 10, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "Genel kültür notları buraya eklenecek."}] },
-  { id: '5', title: 'Türk Ceza Kanunu', description: 'Suç teorisi, ceza sorumluluğu ve yaptırımlar.', icon: 'gavel', color: '#ef4444', questionCount: 180, progress: 60, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "TCK notları buraya eklenecek."}] },
-  { id: '6', title: 'Ceza Muhakemesi Kanunu', description: 'Soruşturma, kovuşturma ve koruma tedbirleri.', icon: 'scroll', color: '#8b5cf6', questionCount: 140, progress: 30, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "CMK notları buraya eklenecek."}] },
-  { id: '7', title: 'İnsan Hakları', description: 'Ulusal ve uluslararası insan hakları hukuku.', icon: 'users', color: '#10b981', questionCount: 90, progress: 90, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "İnsan hakları notları buraya eklenecek."}] },
-  { id: '8', title: 'Mevzuatlar', description: 'PVSK, ETK ve disiplin mevzuatı hükümleri.', icon: 'book', color: '#6366f1', questionCount: 220, progress: 55, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "Mevzuat notları buraya eklenecek."}] },
+  { id: '2', title: 'İdare Hukuku', description: 'İdari teşkilat, kamu personeli ve idari işlem teorisi.', icon: 'building', color: '#f59e0b', questionCount: 120, progress: 40, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "İdare hukuku notları buraya eklenecek."}], tests: [{id: 1, title: "Test 1", questionCount: 0, questions: [], difficulty: 'Orta' as const}] },
+  { id: '3', title: 'İnkılap Tarihi', description: 'Osmanlı son dönem, Milli Mücadele ve Atatürk İlkeleri.', icon: 'flag', color: '#ec4899', questionCount: 100, progress: 20, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "İnkılap tarihi notları buraya eklenecek."}], tests: [{id: 1, title: "Test 1", questionCount: 0, questions: [], difficulty: 'Orta' as const}] },
+  { id: '4', title: 'Genel Kültür', description: 'Tarih, coğrafya, güncel olaylar ve uluslararası kuruluşlar.', icon: 'globe', color: '#14b8a6', questionCount: 60, progress: 10, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "Genel kültür notları buraya eklenecek."}], tests: [{id: 1, title: "Test 1", questionCount: 0, questions: [], difficulty: 'Orta' as const}] },
+  { id: '5', title: 'Türk Ceza Kanunu', description: 'Suç teorisi, ceza sorumluluğu ve yaptırımlar.', icon: 'gavel', color: '#ef4444', questionCount: 180, progress: 60, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "TCK notları buraya eklenecek."}], tests: [{id: 1, title: "Test 1", questionCount: 0, questions: [], difficulty: 'Orta' as const}] },
+  { id: '6', title: 'Ceza Muhakemesi Kanunu', description: 'Soruşturma, kovuşturma ve koruma tedbirleri.', icon: 'scroll', color: '#8b5cf6', questionCount: 140, progress: 30, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "CMK notları buraya eklenecek."}], tests: [{id: 1, title: "Test 1", questionCount: 0, questions: [], difficulty: 'Orta' as const}] },
+  { id: '7', title: 'İnsan Hakları', description: 'Ulusal ve uluslararası insan hakları hukuku.', icon: 'users', color: '#10b981', questionCount: 90, progress: 90, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "İnsan hakları notları buraya eklenecek."}], tests: [{id: 1, title: "Test 1", questionCount: 0, questions: [], difficulty: 'Orta' as const}] },
+  { id: '8', title: 'Mevzuatlar', description: 'PVSK, ETK ve disiplin mevzuatı hükümleri.', icon: 'book', color: '#6366f1', questionCount: 220, progress: 55, questions: [], summary: "", topics: [{id: 1, title: "Giriş", content: "Mevzuat notları buraya eklenecek."}], tests: [{id: 1, title: "Test 1", questionCount: 0, questions: [], difficulty: 'Orta' as const}] },
 ];
 
 export const INITIAL_EVENTS: CalendarEvent[] = [

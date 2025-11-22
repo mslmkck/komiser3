@@ -5,6 +5,7 @@ export enum ViewState {
   SUBJECTS = 'SUBJECTS',
   SUBJECT_DETAIL = 'SUBJECT_DETAIL',
   TEST_SELECTION = 'TEST_SELECTION',
+  TEST_DETAIL = 'TEST_DETAIL', // Test Detay (Soru Ekleme)
   QUIZ = 'QUIZ',
   STATS = 'STATS', // Takvim Görünümü
   PROFILE = 'PROFILE', // Ayarlar Görünümü
@@ -30,6 +31,18 @@ export interface Question {
   correctAnswer: number; // Index 0-4 (A-E)
   explanation: string;
   subjectId?: string; // Analiz için gerekli
+  testId?: number; // Hangi teste ait olduğu
+}
+
+export interface SubjectTest {
+  id: number;
+  title: string; // "Test 1", "Test 2", etc.
+  description?: string;
+  questionCount: number;
+  questions: Question[];
+  isSolved?: boolean;
+  lastScore?: number;
+  difficulty?: 'Kolay' | 'Orta' | 'Zor';
 }
 
 export interface Subject {
@@ -42,7 +55,8 @@ export interface Subject {
   progress: number;
   summary?: string; // Geriye dönük uyumluluk için opsiyonel bırakıldı
   topics?: Topic[]; // Yeni konu yapısı
-  questions?: Question[];
+  questions?: Question[]; // Deprecated - artık tests içinde
+  tests?: SubjectTest[]; // Yeni test yapısı
 }
 
 export interface PracticeExam {

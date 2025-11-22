@@ -32,8 +32,10 @@ const SubjectDetail: React.FC<SubjectDetailProps> = ({ subject, userRole, onStar
     text: '',
     options: ['', '', '', '', ''],
     correctAnswer: 0,
-    explanation: ''
+    explanation: '',
+    testId: undefined // Hangi teste ait olacak
   });
+  const [selectedTestId, setSelectedTestId] = useState<number | undefined>(undefined);
 
   useEffect(() => {
      // Sync local topics state if prop updates (optional, but good for external updates)
@@ -85,8 +87,8 @@ const SubjectDetail: React.FC<SubjectDetailProps> = ({ subject, userRole, onStar
   };
 
   const handleAddQuestion = () => {
-    if (!newQuestion.text || !newQuestion.options?.every(o => o) || !newQuestion.explanation) {
-      alert('Lütfen tüm alanları doldurun.');
+    if (!newQuestion.text || !newQuestion.options?.every(o => o)) {
+      alert('Lütfen soru metni ve tüm seçenekleri doldurun.');
       return;
     }
 
@@ -95,24 +97,45 @@ const SubjectDetail: React.FC<SubjectDetailProps> = ({ subject, userRole, onStar
       text: newQuestion.text,
       options: newQuestion.options as string[],
       correctAnswer: newQuestion.correctAnswer || 0,
-      explanation: newQuestion.explanation
+      explanation: newQuestion.explanation,
+      subjectId: subject.id,
+      testId: selectedTestId // Hangi teste ait
     };
 
-    const updatedQuestions = [...(subject.questions || []), questionToAdd];
+    // Eğer test seçilmişse, o testin sorularına ekle
+    let updatedSubject = { ...subject };
     
-    onUpdateSubject({
-      ...subject,
-      questions: updatedQuestions,
-      questionCount: updatedQuestions.length
-    });
+    if (selectedTestId && subject.tests) {
+      updatedSubject.tests = subject.tests.map(test => {
+        if (test.id === selectedTestId) {
+          return {
+            ...test,
+            questions: [...test.questions, questionToAdd],
+            questionCount: test.questions.length + 1
+          };
+        }
+        return test;
+      });
+    }
+    
+    // Genel soru havuzuna da ekle
+    const updatedQuestions = [...(subject.questions || []), questionToAdd];
+    updatedSubject.questions = updatedQuestions;
+    updatedSubject.questionCount = updatedQuestions.length;
+    
+    onUpdateSubject(updatedSubject);
 
     // Reset Form
     setNewQuestion({
       text: '',
       options: ['', '', '', '', ''],
       correctAnswer: 0,
-      explanation: ''
+      explanation: '',
+      testId: undefined
     });
+    setSelectedTestId(undefined);
+    
+    alert(`Soru başarıyla ${selectedTestId ? 'teste' : 'genel havuza'} eklendi!`);
   };
 
   const handleDeleteQuestion = (questionId: number) => {
@@ -347,6 +370,32 @@ const SubjectDetail: React.FC<SubjectDetailProps> = ({ subject, userRole, onStar
                    </div>
                    
                    <div className="space-y-4">
+                     {/* Test Seçimi */}
+                     <div>
+                       <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">
+                         Hangi Teste Eklensin?
+                       </label>
+                       <select
+                         className="w-full p-3 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-purple-100 outline-none shadow-sm bg-white dark:bg-gray-800"
+                         value={selectedTestId || ''}
+                         onChange={(e) => {
+                           const testId = e.target.value ? parseInt(e.target.value) : undefined;
+                           setSelectedTestId(testId);
+                           setNewQuestion({...newQuestion, testId});
+                         }}
+                       >
+                         <option value="">Genel Soru Havuzu (Teste atanmamış)</option>
+                         {subject.tests?.map(test => (
+                           <option key={test.id} value={test.id}>
+                             {test.title} ({test.questionCount} soru)
+                           </option>
+                         ))}
+                       </select>
+                       <p className="text-xs text-gray-500 mt-1">
+                         {selectedTestId ? 'Soru seçili teste eklenecek' : 'Soru genel havuza eklenecek, sonra teste atayabilirsiniz'}
+                       </p>
+                     </div>
+
                      <div>
                        <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">Soru Metni</label>
                        <textarea 
@@ -388,7 +437,9 @@ const SubjectDetail: React.FC<SubjectDetailProps> = ({ subject, userRole, onStar
                      </div>
 
                      <div>
-                       <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">Açıklama</label>
+                       <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">
+                         Açıklama <span className="text-gray-400 font-normal">(Opsiyonel)</span>
+                       </label>
                        <textarea 
                          className="w-full p-3 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-purple-100 outline-none shadow-sm"
                          rows={2}
@@ -463,39 +514,25 @@ const SubjectDetail: React.FC<SubjectDetailProps> = ({ subject, userRole, onStar
                 </div>
                 <div className="p-2 space-y-1">
                     {topics.map((topic, idx) => (
-                        <div key={topic.id} className="relative group">
-                            <button
-                                onClick={() => setSelectedTopicId(topic.id)}
-                                className={`w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${
-                                    selectedTopicId === topic.id 
-                                    ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400' 
-                                    : topic.isCompleted
-                                    ? 'text-gray-600 dark:text-gray-400 bg-green-50 dark:bg-green-900/10 hover:bg-green-100 dark:hover:bg-green-900/20'
-                                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100'
-                                }`}
-                            >
-                                <span className="flex-1 truncate">{idx + 1}. {topic.title}</span>
-                                {topic.isCompleted && (
-                                    <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0" />
-                                )}
-                                {selectedTopicId === topic.id && !topic.isCompleted && (
-                                    <ChevronRight className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                                )}
-                            </button>
-                            {onTopicComplete && !topic.isCompleted && (
-                                <button
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onTopicComplete(topic.id.toString(), subject.id.toString());
-                                    }}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs bg-green-600 text-white rounded-full hover:bg-green-700 flex items-center gap-1 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
-                                    title="Konuyu tamamlandı olarak işaretle"
-                                >
-                                    <CheckCircle2 className="w-3 h-3" />
-                                    Tamamla
-                                </button>
+                        <button
+                            key={topic.id}
+                            onClick={() => setSelectedTopicId(topic.id)}
+                            className={`w-full text-left px-4 py-3 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${
+                                selectedTopicId === topic.id 
+                                ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400' 
+                                : topic.isCompleted
+                                ? 'text-gray-600 dark:text-gray-400 bg-green-50 dark:bg-green-900/10 hover:bg-green-100 dark:hover:bg-green-900/20'
+                                : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-gray-900 dark:hover:text-gray-100'
+                            }`}
+                        >
+                            <span className="flex-1 truncate">{idx + 1}. {topic.title}</span>
+                            {topic.isCompleted && (
+                                <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0" />
                             )}
-                        </div>
+                            {selectedTopicId === topic.id && !topic.isCompleted && (
+                                <ChevronRight className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                            )}
+                        </button>
                     ))}
                     {topics.length === 0 && <p className="text-xs text-gray-400 text-center py-4">İçerik hazırlanıyor.</p>}
                 </div>
@@ -522,6 +559,29 @@ const SubjectDetail: React.FC<SubjectDetailProps> = ({ subject, userRole, onStar
                         <div className="prose prose-lg max-w-none">
                         {renderCreativeSummary(activeTopic.content || "")}
                         </div>
+                        
+                        {/* Konu tamamlama butonu - içerik sonunda */}
+                        {onTopicComplete && !activeTopic.isCompleted && (
+                            <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+                                <button
+                                    onClick={() => onTopicComplete(activeTopic.id.toString(), subject.id.toString())}
+                                    className="w-full py-4 bg-green-600 text-white rounded-xl hover:bg-green-700 active:bg-green-800 transition-colors flex items-center justify-center gap-2 font-bold text-base shadow-lg hover:shadow-xl"
+                                >
+                                    <CheckCircle2 className="w-5 h-5" />
+                                    Bu Konuyu Tamamladım
+                                </button>
+                            </div>
+                        )}
+                        
+                        {/* Tamamlanmış konu göstergesi */}
+                        {activeTopic.isCompleted && (
+                            <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+                                <div className="flex items-center justify-center gap-2 py-4 bg-green-50 dark:bg-green-900/20 rounded-xl border-2 border-green-200 dark:border-green-800">
+                                    <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400" />
+                                    <span className="text-green-700 dark:text-green-400 font-bold">Bu konu tamamlandı!</span>
+                                </div>
+                            </div>
+                        )}
                     </>
                 ) : (
                     <div className="flex flex-col items-center justify-center h-64 text-gray-400">

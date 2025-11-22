@@ -100,12 +100,24 @@ Uygulama `http://localhost:5173` adresinde çalışacaktır.
 
 ### İlk Giriş
 
-**Admin Hesabı:**
-- Email: 
-- Password: 
+**Admin Hesabı Oluşturma:**
+
+Supabase SQL Editor'de admin hesabı oluşturun:
+```sql
+-- Admin kullanıcı oluştur
+INSERT INTO auth.users (email, encrypted_password, email_confirmed_at, role)
+VALUES ('admin@example.com', crypt('your_secure_password', gen_salt('bf')), NOW(), 'authenticated');
+
+-- Users tablosuna ekle
+INSERT INTO users (id, email, name, role)
+SELECT id, email, 'Admin User', 'admin'
+FROM auth.users
+WHERE email = 'admin@example.com';
+```
 
 **Öğrenci Hesabı:**
-- Kayıt ol butonundan yeni hesap oluşturun
+- "Kayıt Ol" butonundan yeni hesap oluşturun
+- Veya Supabase Dashboard'dan manuel olarak ekleyin
 
 ### Öğrenci Kullanımı
 

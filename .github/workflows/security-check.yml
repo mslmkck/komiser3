@@ -1,0 +1,47 @@
+name: Security Check
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        
+    - name: Install dependencies
+      run: npm ci
+      
+    - name: Run npm audit
+      run: npm audit --audit-level=moderate
+      continue-on-error: true
+      
+    - name: Check for secrets
+      run: |
+        if grep -r "SUPABASE_SERVICE_ROLE" . --exclude-dir=node_modules --exclude-dir=.git; then
+          echo "⚠️ Service Role Key found in code!"
+          exit 1
+        fi
+        
+    - name: Check .env.local
+      run: |
+        if [ -f .env.local ]; then
+          echo "⚠️ .env.local should not be committed!"
+          exit 1
+        fi
+        
+    - name: Verify .gitignore
+      run: |
+        if ! grep -q ".env.local" .gitignore; then
+          echo "⚠️ .env.local not in .gitignore!"
+          exit 1
+        fi

@@ -27,6 +27,8 @@ export const useAppState = () => {
   const [reports, setReports] = useState<QuestionReport[]>([]);
   const [practiceExams, setPracticeExams] = useState<PracticeExam[]>([]);
   const [activePracticeExamId, setActivePracticeExamId] = useState<number | null>(null);
+  const [activeTestId, setActiveTestId] = useState<number | null>(null);
+  const [activeTestSubjectId, setActiveTestSubjectId] = useState<string | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   
@@ -262,6 +264,49 @@ export const useAppState = () => {
             .eq('subject_id', subject.id)
             .order('id');
 
+          // Load tests for this subject
+          const { data: testsData } = await supabase
+            .from('subject_tests')
+            .select('*')
+            .eq('subject_id', subject.id)
+            .order('id');
+
+          // Load questions for each test
+          const testsWithQuestions = await Promise.all(
+            (testsData as any[] || []).map(async (test: any) => {
+              console.log(`🔍 Loading questions for test ${test.id} (${test.title})`);
+              
+              const { data: testQuestionsData, error: testQuestionsError } = await supabase
+                .from('questions')
+                .select('*')
+                .eq('test_id', test.id)
+                .order('id');
+
+              if (testQuestionsError) {
+                console.error(`❌ Error loading questions for test ${test.id}:`, testQuestionsError);
+              } else {
+                console.log(`✅ Loaded ${testQuestionsData?.length || 0} questions for test ${test.id}`);
+              }
+
+              return {
+                id: parseInt(test.id),
+                title: test.title,
+                description: test.description,
+                difficulty: test.difficulty,
+                questionCount: testQuestionsData?.length || 0,
+                questions: (testQuestionsData as any[] || []).map((q: any) => ({
+                  id: parseInt(q.id),
+                  text: q.text,
+                  options: typeof q.options === 'string' ? JSON.parse(q.options) : q.options,
+                  correctAnswer: q.correct_answer,
+                  explanation: q.explanation,
+                  subjectId: q.subject_id,
+                  testId: q.test_id ? parseInt(q.test_id) : undefined
+                }))
+              };
+            })
+          );
+
           return {
             id: subject.id,
             title: subject.title,
@@ -282,8 +327,10 @@ export const useAppState = () => {
               options: typeof q.options === 'string' ? JSON.parse(q.options) : q.options,
               correctAnswer: q.correct_answer,
               explanation: q.explanation,
-              subjectId: q.subject_id
-            }))
+              subjectId: q.subject_id,
+              testId: q.test_id ? parseInt(q.test_id) : undefined
+            })),
+            tests: testsWithQuestions
           };
         })
       );
@@ -776,6 +823,8 @@ export const useAppState = () => {
     reports,
     practiceExams,
     activePracticeExamId,
+    activeTestId,
+    activeTestSubjectId,
     announcements,
     notes,
     userRole,
@@ -800,6 +849,8 @@ export const useAppState = () => {
     setReports,
     setPracticeExams,
     setActivePracticeExamId,
+    setActiveTestId,
+    setActiveTestSubjectId,
     setAnnouncements,
     setNotes,
     setUserRole,

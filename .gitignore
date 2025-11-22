@@ -16,6 +16,14 @@ dist-ssr
 .env
 .env.local
 .env.production
+.env.*.local
+
+# Supabase
+.supabase/
+
+# Database backups
+*.sql.backup
+*.dump
 
 # Editor directories and files
 .vscode/*

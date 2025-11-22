@@ -7,10 +7,12 @@ interface SidebarProps {
   currentView: ViewState;
   setView: (view: ViewState) => void;
   isMobileMenuOpen: boolean;
-  userRole?: UserRole; // Added prop
+  userRole?: UserRole;
+  closeMobileMenu?: () => void;
+  unreadMessageCount?: number;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isMobileMenuOpen, userRole = 'student' }) => {
+const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isMobileMenuOpen, userRole = 'student', closeMobileMenu, unreadMessageCount = 0 }) => {
   const menuItems = [
     { id: ViewState.DASHBOARD, label: 'Ana Sayfa', icon: LayoutDashboard },
     { id: ViewState.SUBJECTS, label: 'Derslerim', icon: BookOpen },
@@ -44,7 +46,10 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isMobileMenuOpe
           return (
             <button
               key={item.id}
-              onClick={() => setView(item.id)}
+              onClick={() => {
+                setView(item.id);
+                closeMobileMenu?.();
+              }}
               className={`flex items-center w-full px-4 py-3.5 rounded-xl transition-all duration-200 group ${
                 isActive
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-200 dark:shadow-blue-900'
@@ -59,7 +64,10 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isMobileMenuOpe
         
         <div className="mt-8 text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-4 px-4">Diğer</div>
         <button 
-          onClick={() => setView(ViewState.MESSAGES)}
+          onClick={() => {
+            setView(ViewState.MESSAGES);
+            closeMobileMenu?.();
+          }}
           className={`flex items-center w-full px-4 py-3.5 rounded-xl transition-all duration-200 group ${
             currentView === ViewState.MESSAGES
               ? 'bg-blue-600 text-white shadow-md shadow-blue-200 dark:shadow-blue-900'
@@ -67,7 +75,12 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isMobileMenuOpe
           }`}
         >
             <HelpCircle className={`w-5 h-5 mr-3 ${currentView === ViewState.MESSAGES ? 'text-white' : 'text-gray-400 dark:text-gray-500'}`} />
-            <span className="font-medium">Yardım Merkezi</span>
+            <span className="font-medium flex-1">Yardım Merkezi</span>
+            {unreadMessageCount > 0 && (
+              <span className="px-2 py-0.5 bg-red-500 text-white text-xs font-bold rounded-full">
+                {unreadMessageCount}
+              </span>
+            )}
         </button>
       </nav>
       

@@ -262,10 +262,11 @@ export const useAppHandlers = (props: UseAppHandlersProps) => {
         // Insert new questions (ID'yi belirtme, Supabase otomatik oluştursun)
         const questionsToInsert = updatedSubject.questions.map(q => ({
           subject_id: updatedSubject.id.toString(),
+          test_id: q.testId ? parseInt(q.testId.toString()) : null, // Test ID'yi kaydet
           text: q.text,
           options: JSON.stringify(q.options),
           correct_answer: q.correctAnswer,
-          explanation: q.explanation
+          explanation: q.explanation || ''
         }));
 
         const { error: questionsError } = await supabase
@@ -813,6 +814,181 @@ export const useAppHandlers = (props: UseAppHandlersProps) => {
     }
   };
 
+  const handleAddTest = async (subjectId: string, test: any) => {
+    try {
+      console.log('➕ Adding test:', { subjectId, test });
+      
+      // Supabase'e kaydet
+      const { data, error } = await supabase
+        .from('subject_tests')
+        .insert([{
+          subject_id: subjectId,
+          title: test.title,
+          description: test.description,
+          difficulty: test.difficulty,
+          question_count: 0
+        }] as any)
+        .select()
+        .single();
+
+      if (error) {
+        console.error('❌ Test add error:', error);
+        // Supabase hatası olsa bile local state'i güncelle
+      }
+
+      const newTest = {
+        ...test,
+        id: data ? parseInt((data as any).id) : Date.now(),
+        questionCount: 0,
+        questions: []
+      };
+
+      console.log('✅ Test added:', newTest);
+
+      setSubjects(prev => prev.map(subject => {
+        if (subject.id === subjectId) {
+          return {
+            ...subject,
+            tests: [...(subject.tests || []), newTest]
+          };
+        }
+        return subject;
+      }));
+
+      // Subjects'i yeniden yükle (UI'ı güncelle)
+      if (typeof loadSubjects === 'function') {
+        await loadSubjects();
+      }
+
+      alert('Test başarıyla eklendi!');
+    } catch (error) {
+      console.error('❌ Error adding test:', error);
+      alert('Test eklenirken bir hata oluştu.');
+    }
+  };
+
+  const handleDeleteTest = async (subjectId: string, testId: number) => {
+    if (!confirm('Bu testi silmek istediğinizden emin misiniz?')) return;
+    
+    try {
+      console.log('🗑️ Deleting test:', { subjectId, testId });
+      
+      // Supabase'den sil
+      const { error } = await supabase
+        .from('subject_tests')
+        .delete()
+        .eq('id', testId.toString());
+
+      if (error) {
+        console.error('❌ Test delete error:', error);
+      }
+
+      setSubjects(prev => prev.map(subject => {
+        if (subject.id === subjectId) {
+          return {
+            ...subject,
+            tests: (subject.tests || []).filter(t => t.id !== testId)
+          };
+        }
+        return subject;
+      }));
+
+      // Subjects'i yeniden yükle (UI'ı güncelle)
+      if (typeof loadSubjects === 'function') {
+        await loadSubjects();
+      }
+
+      console.log('✅ Test deleted');
+    } catch (error) {
+      console.error('❌ Error deleting test:', error);
+      alert('Test silinirken bir hata oluştu.');
+    }
+  };
+
+  const handleUpdateTest = async (updatedTest: any) => {
+    try {
+      console.log('🔄 Updating test:', updatedTest);
+      
+      // Supabase'de güncelle
+      const { error: testError } = await supabase
+        .from('subject_tests')
+        .update({
+          title: updatedTest.title,
+          description: updatedTest.description,
+          difficulty: updatedTest.difficulty,
+          question_count: updatedTest.questionCount,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', updatedTest.id.toString());
+
+      if (testError) {
+        console.error('❌ Test update error:', testError);
+      }
+
+      // Soruları güncelle
+      if (updatedTest.questions && updatedTest.questions.length > 0) {
+        console.log('🔄 Updating questions for test:', updatedTest.id, 'Count:', updatedTest.questions.length);
+        
+        // Önce bu teste ait tüm soruları sil
+        const { error: deleteError } = await supabase
+          .from('questions')
+          .delete()
+          .eq('test_id', updatedTest.id.toString());
+
+        if (deleteError) {
+          console.error('❌ Delete old questions error:', deleteError);
+        }
+
+        // Yeni soruları ekle
+        const questionsToInsert = updatedTest.questions.map((q: any) => ({
+          subject_id: q.subjectId,
+          test_id: parseInt(updatedTest.id), // BIGINT olarak kaydet
+          text: q.text,
+          options: JSON.stringify(q.options),
+          correct_answer: q.correctAnswer,
+          explanation: q.explanation || ''
+        }));
+
+        console.log('📝 Inserting questions:', questionsToInsert);
+
+        const { data: insertedQuestions, error: questionsError } = await supabase
+          .from('questions')
+          .insert(questionsToInsert as any)
+          .select();
+
+        if (questionsError) {
+          console.error('❌ Questions insert error:', questionsError);
+          alert('Sorular kaydedilirken hata: ' + questionsError.message);
+        } else {
+          console.log('✅ Questions inserted:', insertedQuestions?.length);
+        }
+      }
+
+      // Local state'i güncelle
+      setSubjects(prev => prev.map(subject => {
+        if (subject.tests) {
+          return {
+            ...subject,
+            tests: subject.tests.map(test => 
+              test.id === updatedTest.id ? updatedTest : test
+            )
+          };
+        }
+        return subject;
+      }));
+
+      // Subjects'i yeniden yükle
+      if (typeof loadSubjects === 'function') {
+        await loadSubjects();
+      }
+
+      console.log('✅ Test updated successfully');
+    } catch (error) {
+      console.error('❌ Error updating test:', error);
+      alert('Test güncellenirken bir hata oluştu.');
+    }
+  };
+
   return {
     handleLogin,
     handleRegister,
@@ -832,7 +1008,10 @@ export const useAppHandlers = (props: UseAppHandlersProps) => {
     handleSendMessage,
     handleOpenChat,
     handleQuizComplete,
-    handleTopicComplete
+    handleTopicComplete,
+    handleAddTest,
+    handleDeleteTest,
+    handleUpdateTest
   };
 };
 
