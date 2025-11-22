@@ -246,6 +246,8 @@ const App = () => {
   }
 
   const renderContent = () => {
+    console.log('🔵 renderContent - currentView:', state.currentView);
+    
     switch (state.currentView) {
       case ViewState.DASHBOARD:
         return (

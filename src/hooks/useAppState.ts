@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   Subject, 
   CalendarEvent, 
@@ -109,13 +109,16 @@ export const useAppState = () => {
     }
   }, [userProfile]);
 
+  // Stable user ID for dependencies
+  const userId = useMemo(() => userProfile?.id, [userProfile?.id]);
+
   // Load user stats after subjects are loaded
   useEffect(() => {
-    if (userProfile && subjects.length > 0) {
+    if (userId && subjects.length > 0 && userRole === 'student') {
       console.log('🔄 Subjects loaded, now loading user stats...');
       loadUserStats();
     }
-  }, [userProfile, subjects.length]);
+  }, [userId, subjects.length, userRole]);
 
   // Realtime subscriptions for automatic updates - SADECE ÖNEMLİ OLANLAR
   useEffect(() => {
@@ -685,15 +688,37 @@ export const useAppState = () => {
       // Quiz sonuçları için subject ve test bilgilerini al
       const quizActivities = await Promise.all(
         quizResults.slice(0, 10).map(async (result) => {
-          // Subject bilgisini al
-          const subject = subjects.find(s => s.id === result.subject_id);
-          const subjectTitle = subject?.title || result.subject_id || 'Genel Quiz';
-          
-          // Test bilgisini al (eğer test_id varsa)
+          // Subject bilgisini veritabanından al (subjects state'i güvenilir olmayabilir)
+          let subjectTitle = result.subject_id || 'Genel Quiz';
           let testTitle = '';
-          if (result.test_id) {
-            const test = subject?.tests?.find(t => t.id.toString() === result.test_id);
-            testTitle = test?.title || `Test ${result.test_id}`;
+          
+          try {
+            const { data: subjectData } = await supabase
+              .from('subjects')
+              .select('title')
+              .eq('id', result.subject_id)
+              .single();
+            
+            if (subjectData) {
+              subjectTitle = subjectData.title;
+            }
+            
+            // Test bilgisini al (eğer test_id varsa)
+            if (result.test_id) {
+              const { data: testData } = await supabase
+                .from('subject_tests')
+                .select('title')
+                .eq('id', result.test_id)
+                .single();
+              
+              if (testData) {
+                testTitle = testData.title;
+              } else {
+                testTitle = `Test ${result.test_id}`;
+              }
+            }
+          } catch (err) {
+            console.warn('⚠️ Could not load subject/test info:', err);
           }
           
           return {
@@ -717,13 +742,33 @@ export const useAppState = () => {
       // Topic progress için subject ve topic bilgilerini al
       const topicActivities = await Promise.all(
         (topicProgress || []).map(async (tp: any) => {
-          // Subject bilgisini al
-          const subject = subjects.find(s => s.id === tp.subject_id);
-          const subjectTitle = subject?.title || tp.subject_id;
+          // Subject ve topic bilgisini veritabanından al
+          let subjectTitle = tp.subject_id;
+          let topicTitle = `Konu ${tp.topic_id}`;
           
-          // Topic bilgisini al
-          const topic = subject?.topics?.find(t => t.id.toString() === tp.topic_id);
-          const topicTitle = topic?.title || `Konu ${tp.topic_id}`;
+          try {
+            const { data: subjectData } = await supabase
+              .from('subjects')
+              .select('title')
+              .eq('id', tp.subject_id)
+              .single();
+            
+            if (subjectData) {
+              subjectTitle = subjectData.title;
+            }
+            
+            const { data: topicData } = await supabase
+              .from('topics')
+              .select('title')
+              .eq('id', tp.topic_id)
+              .single();
+            
+            if (topicData) {
+              topicTitle = topicData.title;
+            }
+          } catch (err) {
+            console.warn('⚠️ Could not load subject/topic info:', err);
+          }
           
           return {
             title: subjectTitle,
