@@ -181,11 +181,10 @@ export const useAppState = () => {
           const correctAnswers = quizResults?.reduce((sum, result) => sum + result.correct_answers, 0) || 0;
           const progress = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
 
-          // LAZY LOADING: Sadece temel bilgileri yükle, detaylar gerektiğinde yüklenecek
-          // Topics - sadece başlıklar
+          // Topics - tüm içerik ile yükle (kullanıcı ders detayına girdiğinde görmeli)
           const { data: topicsData } = await supabase
             .from('topics')
-            .select('id, title')
+            .select('id, title, content')
             .eq('subject_id', subject.id)
             .order('id');
 
@@ -228,7 +227,7 @@ export const useAppState = () => {
             topics: (topicsData as any[] || []).map((t: any) => ({
               id: parseInt(t.id),
               title: t.title,
-              content: '', // Lazy load - gerektiğinde yükle
+              content: t.content || '', // İçeriği yükle
               isCompleted: completedTopicIds.has(t.id.toString())
             })),
             questions: [], // Lazy load - gerektiğinde yükle

@@ -149,10 +149,13 @@ const SubjectDetail: React.FC<SubjectDetailProps> = ({ subject, userRole, onStar
 
   // Gelişmiş metin formatlayıcı
   const renderCreativeSummary = (text: string) => {
-    if (!text) return (
+    console.log('Topic content:', text ? `${text.substring(0, 50)}...` : 'EMPTY');
+    
+    if (!text || text.trim() === '') return (
       <div className="flex flex-col items-center justify-center py-12 text-gray-400 bg-gray-50 dark:bg-gray-700 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
         <Sparkles className="w-12 h-12 mb-3 text-gray-300" />
         <p className="italic">Henüz içerik eklenmemiş.</p>
+        <p className="text-xs mt-2">Admin panelinden içerik ekleyebilirsiniz.</p>
       </div>
     );
 
