@@ -446,12 +446,13 @@ const App = () => {
       {state.isMobileMenuOpen && (
         <div 
           className="fixed inset-0 bg-black bg-opacity-50 z-20 md:hidden"
+          style={{ pointerEvents: 'auto' }}
           onClick={() => state.setIsMobileMenuOpen(false)}
         ></div>
       )}
 
-      <main className="flex-1 flex flex-col h-screen overflow-hidden">
-        <header className="h-16 md:h-20 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between px-4 md:px-6 lg:px-10 z-50 shadow-sm transition-colors sticky top-0">
+      <main className="flex-1 flex flex-col min-h-screen md:h-screen md:overflow-hidden relative">
+        <header className="h-16 md:h-20 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between px-4 md:px-6 lg:px-10 shadow-sm transition-colors flex-shrink-0 relative z-50">
           <div className="flex items-center">
              <button 
                className="md:hidden p-2 mr-4 text-gray-600 hover:bg-gray-100 rounded-lg"
@@ -656,7 +657,7 @@ const App = () => {
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-10 pb-safe">
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-10 pb-safe relative">
           {renderContent()}
         </div>
       </main>
