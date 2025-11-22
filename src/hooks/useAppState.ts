@@ -106,9 +106,16 @@ export const useAppState = () => {
       loadMessages();
       loadReports();
       loadUsers();
-      loadUserStats();
     }
   }, [userProfile]);
+
+  // Load user stats after subjects are loaded
+  useEffect(() => {
+    if (userProfile && subjects.length > 0) {
+      console.log('🔄 Subjects loaded, now loading user stats...');
+      loadUserStats();
+    }
+  }, [userProfile, subjects.length]);
 
   // Realtime subscriptions for automatic updates - SADECE ÖNEMLİ OLANLAR
   useEffect(() => {
