@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { LayoutDashboard, BookOpen, PenTool, CalendarDays, Settings, HelpCircle, Hexagon, FileQuestion, Users, MessageSquare } from 'lucide-react';
+import { LayoutDashboard, BookOpen, PenTool, CalendarDays, Settings, HelpCircle, Hexagon, FileQuestion, Users, MessageSquare, TrendingUp } from 'lucide-react';
 import { ViewState, UserRole } from '../types';
 
 interface SidebarProps {
@@ -18,6 +18,8 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isMobileMenuOpe
     { id: ViewState.SUBJECTS, label: 'Derslerim', icon: BookOpen },
     { id: ViewState.TEST_SELECTION, label: 'Testlerim', icon: FileQuestion }, 
     { id: ViewState.PRACTICE_EXAMS, label: 'Deneme Sınavları', icon: PenTool },
+    // Student Only Item
+    ...(userRole === 'student' ? [{ id: ViewState.PERFORMANCE, label: 'Performansım', icon: TrendingUp }] : []),
     { id: ViewState.STATS, label: 'Takvim', icon: CalendarDays },
     // Admin Only Item
     ...(userRole === 'admin' ? [{ id: ViewState.USERS, label: 'Öğrenciler', icon: Users }] : []),

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Message, UserRole, UserAnalytics } from '../types';
 import { Send, Search, User, Clock, CheckCheck, Shield } from 'lucide-react';
+import { supabase } from '../src/lib/supabase';
 
 interface MessagesViewProps {
   userRole: UserRole;
@@ -9,6 +10,7 @@ interface MessagesViewProps {
   users?: UserAnalytics[]; // Only for Admin
   onSendMessage: (receiverId: string, content: string) => void;
   initialSelectedUserId?: string | null;
+  onMessagesRead?: () => void; // Callback when messages are marked as read
 }
 
 const MessagesView: React.FC<MessagesViewProps> = ({ 
@@ -17,7 +19,8 @@ const MessagesView: React.FC<MessagesViewProps> = ({
   messages, 
   users, 
   onSendMessage,
-  initialSelectedUserId 
+  initialSelectedUserId,
+  onMessagesRead
 }) => {
   const [selectedChatUser, setSelectedChatUser] = useState<string | null>(initialSelectedUserId || null);
   const [newMessage, setNewMessage] = useState('');
@@ -36,6 +39,49 @@ const MessagesView: React.FC<MessagesViewProps> = ({
     (m.senderId === currentUserId && m.receiverId === activeChatPartnerId) ||
     (m.senderId === activeChatPartnerId && m.receiverId === currentUserId)
   ).sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+
+  // Mesajları okundu olarak işaretle
+  React.useEffect(() => {
+    if (!activeChatPartnerId || !currentUserId) return;
+    
+    const markMessagesAsRead = async () => {
+      const unreadMessages = activeMessages.filter(m => 
+        !m.isRead && m.receiverId === currentUserId
+      );
+      
+      if (unreadMessages.length === 0) return;
+      
+      try {
+        console.log('Marking messages as read:', unreadMessages.map(m => m.id));
+        
+        // Her mesajı tek tek güncelle (daha güvenli)
+        const updatePromises = unreadMessages.map(msg => 
+          supabase
+            .from('messages')
+            .update({ is_read: true })
+            .eq('id', msg.id)
+        );
+        
+        const results = await Promise.all(updatePromises);
+        
+        // Hata kontrolü
+        const errors = results.filter(r => r.error);
+        if (errors.length > 0) {
+          console.error('Some messages could not be marked as read:', errors);
+        } else {
+          console.log('✅ All messages marked as read');
+          // Mesajlar okundu olarak işaretlendi, state'i güncelle
+          if (onMessagesRead) {
+            onMessagesRead();
+          }
+        }
+      } catch (error) {
+        console.error('Error marking messages as read:', error);
+      }
+    };
+    
+    markMessagesAsRead();
+  }, [activeChatPartnerId, activeMessages.length, onMessagesRead]);
 
   // Get unique user IDs who have messaged (for Admin sidebar)
   const conversationUserIds = Array.from(new Set(
@@ -72,7 +118,7 @@ const MessagesView: React.FC<MessagesViewProps> = ({
   };
 
   return (
-    <div className="h-[calc(100vh-140px)] bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden flex flex-col md:flex-row animate-fadeIn">
+    <div className="min-h-[calc(100vh-140px)] md:h-[calc(100vh-140px)] bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden flex flex-col md:flex-row animate-fadeIn">
       
       {/* Sidebar (Contact List) - Only visible for Admin */}
       {isAdmin && (

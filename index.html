@@ -58,6 +58,8 @@
         min-height: -webkit-fill-available;
         width: 100%;
         overflow-x: hidden;
+        display: flex;
+        flex-direction: column;
       }
       
       /* Safe area support for iOS notch */
@@ -85,6 +87,21 @@
       .overflow-auto {
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-y: contain;
+      }
+      
+      /* Ensure content is visible on mobile/tablet */
+      @media (max-width: 768px) {
+        main {
+          padding-bottom: env(safe-area-inset-bottom);
+        }
+      }
+      
+      /* Fix for tablet landscape mode */
+      @media (min-width: 768px) and (max-width: 1024px) and (orientation: landscape) {
+        main {
+          height: 100vh;
+          overflow-y: auto;
+        }
       }
       
       /* Fix for iOS input zoom */

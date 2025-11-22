@@ -29,6 +29,7 @@ export const useAppState = () => {
   const [activePracticeExamId, setActivePracticeExamId] = useState<number | null>(null);
   const [activeTestId, setActiveTestId] = useState<number | null>(null);
   const [activeTestSubjectId, setActiveTestSubjectId] = useState<string | null>(null);
+  const [activeQuizTestId, setActiveQuizTestId] = useState<number | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   
@@ -109,102 +110,47 @@ export const useAppState = () => {
     }
   }, [userProfile]);
 
-  // Realtime subscriptions for automatic updates
+  // Realtime subscriptions for automatic updates - SADECE ÖNEMLİ OLANLAR
   useEffect(() => {
     if (!userProfile) return;
 
     console.log('🔴 Setting up realtime subscriptions...');
 
-    // Subjects realtime
-    const subjectsChannel = supabase
-      .channel('subjects-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'subjects' }, () => {
-        console.log('📚 Subjects updated, reloading...');
-        loadSubjects();
-      })
-      .subscribe();
-
-    // Topics realtime
-    const topicsChannel = supabase
-      .channel('topics-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'topics' }, () => {
-        console.log('📖 Topics updated, reloading...');
-        loadSubjects(); // Topics subjects içinde yükleniyor
-      })
-      .subscribe();
-
-    // Questions realtime
-    const questionsChannel = supabase
-      .channel('questions-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'questions' }, () => {
-        console.log('❓ Questions updated, reloading...');
-        loadSubjects(); // Questions subjects içinde yükleniyor
-      })
-      .subscribe();
-
-    // Announcements realtime
-    const announcementsChannel = supabase
-      .channel('announcements-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, () => {
-        console.log('📢 Announcements updated, reloading...');
-        loadAnnouncements();
-      })
-      .subscribe();
-
-    // Messages realtime - tüm değişiklikleri dinle
+    // Sadece mesajlar için realtime (bildirimler için önemli)
     const messagesChannel = supabase
       .channel('messages-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
-        console.log('💬 Message change detected:', payload.eventType);
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+        console.log('💬 New message received');
+        loadMessages();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, () => {
+        console.log('💬 Message updated');
         loadMessages();
       })
       .subscribe();
 
-    // Quiz results realtime - istatistikler için
-    const quizResultsChannel = supabase
-      .channel('quiz-results-changes')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'quiz_results' }, () => {
-        console.log('📊 Quiz result added, updating stats...');
-        loadUserStats();
-        loadSubjects(); // Progress güncellemesi için
-      })
-      .subscribe();
-
-    // Topic progress realtime - konu tamamlama için
-    const topicProgressChannel = supabase
-      .channel('topic-progress-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'topic_progress' }, () => {
-        console.log('✅ Topic progress updated...');
-        loadSubjects(); // Progress güncellemesi için
-      })
-      .subscribe();
-
-    // Calendar events realtime
-    const eventsChannel = supabase
-      .channel('events-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_events' }, () => {
-        console.log('📅 Events updated, reloading...');
-        loadEvents();
+    // Duyurular için realtime (önemli bildirimler)
+    const announcementsChannel = supabase
+      .channel('announcements-changes')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, () => {
+        console.log('📢 New announcement');
+        loadAnnouncements();
       })
       .subscribe();
 
     // Cleanup subscriptions on unmount
     return () => {
       console.log('🔴 Cleaning up realtime subscriptions...');
-      subjectsChannel.unsubscribe();
-      topicsChannel.unsubscribe();
-      questionsChannel.unsubscribe();
-      announcementsChannel.unsubscribe();
       messagesChannel.unsubscribe();
-      quizResultsChannel.unsubscribe();
-      topicProgressChannel.unsubscribe();
-      eventsChannel.unsubscribe();
+      announcementsChannel.unsubscribe();
     };
   }, [userProfile]);
 
   const loadSubjects = async () => {
     try {
       console.log('🔄 Loading subjects...');
+      const startTime = performance.now();
+      
       const { data, error } = await supabase
         .from('subjects')
         .select('*')
@@ -219,11 +165,7 @@ export const useAppState = () => {
 
       const subjectsWithDetails = await Promise.all(
         (data as any[]).map(async (subject: any) => {
-          const { count: topicCount } = await supabase
-            .from('topics')
-            .select('*', { count: 'exact', head: true })
-            .eq('subject_id', subject.id);
-
+          // Sadece count al, veriyi çekme (daha hızlı)
           const { count: questionCount } = await supabase
             .from('questions')
             .select('*', { count: 'exact', head: true })
@@ -239,73 +181,41 @@ export const useAppState = () => {
           const correctAnswers = quizResults?.reduce((sum, result) => sum + result.correct_answers, 0) || 0;
           const progress = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
 
-          // Load topics for this subject
+          // LAZY LOADING: Sadece temel bilgileri yükle, detaylar gerektiğinde yüklenecek
+          // Topics - sadece başlıklar
           const { data: topicsData } = await supabase
             .from('topics')
-            .select('*')
+            .select('id, title')
             .eq('subject_id', subject.id)
             .order('id');
 
-          // Load topic progress for current user
+          // Topic progress - sadece tamamlananlar
           const { data: topicProgressData } = await supabase
             .from('topic_progress')
-            .select('topic_id, is_completed')
+            .select('topic_id')
             .eq('user_id', userProfile?.id)
-            .eq('subject_id', subject.id);
+            .eq('subject_id', subject.id)
+            .eq('is_completed', true);
 
           const completedTopicIds = new Set(
-            topicProgressData?.filter(tp => tp.is_completed).map(tp => tp.topic_id) || []
+            topicProgressData?.map(tp => tp.topic_id) || []
           );
 
-          // Load questions for this subject
-          const { data: questionsData } = await supabase
-            .from('questions')
-            .select('*')
-            .eq('subject_id', subject.id)
-            .order('id');
-
-          // Load tests for this subject
+          // Tests - sadece liste bilgileri, sorular lazy load
           const { data: testsData } = await supabase
             .from('subject_tests')
-            .select('*')
+            .select('id, title, description, difficulty, question_count')
             .eq('subject_id', subject.id)
             .order('id');
 
-          // Load questions for each test
-          const testsWithQuestions = await Promise.all(
-            (testsData as any[] || []).map(async (test: any) => {
-              console.log(`🔍 Loading questions for test ${test.id} (${test.title})`);
-              
-              const { data: testQuestionsData, error: testQuestionsError } = await supabase
-                .from('questions')
-                .select('*')
-                .eq('test_id', test.id)
-                .order('id');
-
-              if (testQuestionsError) {
-                console.error(`❌ Error loading questions for test ${test.id}:`, testQuestionsError);
-              } else {
-                console.log(`✅ Loaded ${testQuestionsData?.length || 0} questions for test ${test.id}`);
-              }
-
-              return {
-                id: parseInt(test.id),
-                title: test.title,
-                description: test.description,
-                difficulty: test.difficulty,
-                questionCount: testQuestionsData?.length || 0,
-                questions: (testQuestionsData as any[] || []).map((q: any) => ({
-                  id: parseInt(q.id),
-                  text: q.text,
-                  options: typeof q.options === 'string' ? JSON.parse(q.options) : q.options,
-                  correctAnswer: q.correct_answer,
-                  explanation: q.explanation,
-                  subjectId: q.subject_id,
-                  testId: q.test_id ? parseInt(q.test_id) : undefined
-                }))
-              };
-            })
-          );
+          const testsWithQuestions = (testsData as any[] || []).map((test: any) => ({
+            id: parseInt(test.id),
+            title: test.title,
+            description: test.description,
+            difficulty: test.difficulty,
+            questionCount: test.question_count || 0,
+            questions: [] // Boş başlat, gerektiğinde yükle
+          }));
 
           return {
             id: subject.id,
@@ -318,27 +228,21 @@ export const useAppState = () => {
             topics: (topicsData as any[] || []).map((t: any) => ({
               id: parseInt(t.id),
               title: t.title,
-              content: t.content,
+              content: '', // Lazy load - gerektiğinde yükle
               isCompleted: completedTopicIds.has(t.id.toString())
             })),
-            questions: (questionsData as any[] || []).map((q: any) => ({
-              id: parseInt(q.id),
-              text: q.text,
-              options: typeof q.options === 'string' ? JSON.parse(q.options) : q.options,
-              correctAnswer: q.correct_answer,
-              explanation: q.explanation,
-              subjectId: q.subject_id,
-              testId: q.test_id ? parseInt(q.test_id) : undefined
-            })),
+            questions: [], // Lazy load - gerektiğinde yükle
             tests: testsWithQuestions
           };
         })
       );
 
       setSubjects(subjectsWithDetails);
-      console.log('✅ Subjects set to state:', subjectsWithDetails.length);
+      const endTime = performance.now();
+      console.log(`✅ Subjects loaded in ${Math.round(endTime - startTime)}ms`);
     } catch (error) {
       console.error('❌ Error loading subjects:', error);
+      setSubjects([]); // Hata olsa bile boş array set et
     }
   };
 
@@ -374,20 +278,23 @@ export const useAppState = () => {
 
       if (error) throw error;
 
+      // Sadece sınav bilgilerini yükle, soruları lazy load yap
       const examsData = (data as any[]).map((exam: any) => ({
         id: parseInt(exam.id),
         title: exam.title,
         description: exam.description,
         duration: exam.duration,
         difficulty: exam.difficulty as 'Kolay' | 'Orta' | 'Zor',
-        questionCount: exam.question_count,
-        questions: [],
+        questionCount: exam.question_count || 0, // Veritabanından al
+        questions: [], // Boş başlat, gerektiğinde yükle
         isSolved: false
       }));
 
       setPracticeExams(examsData);
     } catch (error) {
       console.error('Error loading practice exams:', error);
+      // Hata olsa bile boş array set et
+      setPracticeExams([]);
     }
   };
 
@@ -481,7 +388,7 @@ export const useAppState = () => {
       console.log('✅ Messages loaded:', data?.length || 0);
 
       const messagesData = (data as any[]).map((msg: any) => ({
-        id: isNaN(parseInt(msg.id)) ? Date.now() : parseInt(msg.id),
+        id: msg.id, // ID'yi olduğu gibi kullan (BIGINT veya UUID olabilir)
         senderId: msg.sender_id,
         receiverId: msg.receiver_id,
         content: msg.content,
@@ -681,10 +588,18 @@ export const useAppState = () => {
   };
 
   const loadUserStats = async () => {
-    if (!userProfile || userRole !== 'student') return;
+    if (!userProfile) {
+      console.log('⚠️ No user profile, skipping stats');
+      return;
+    }
+    
+    if (userRole !== 'student') {
+      console.log('ℹ️ User is not a student, skipping stats');
+      return;
+    }
     
     try {
-      console.log('📊 Loading user stats...');
+      console.log('📊 Loading user stats for:', userProfile.id);
       
       // Quiz results'tan istatistikleri çek
       const { data: quizResults, error } = await supabase
@@ -699,7 +614,22 @@ export const useAppState = () => {
       }
 
       if (!quizResults || quizResults.length === 0) {
-        console.log('ℹ️ No quiz results found');
+        console.log('ℹ️ No quiz results found - setting empty stats');
+        // Boş stats set et
+        setUserStats({
+          totalQuestionsSolved: 0,
+          successRate: 0,
+          weeklyActivity: [
+            { day: 'Pzt', count: 0 },
+            { day: 'Sal', count: 0 },
+            { day: 'Çar', count: 0 },
+            { day: 'Per', count: 0 },
+            { day: 'Cum', count: 0 },
+            { day: 'Cmt', count: 0 },
+            { day: 'Paz', count: 0 },
+          ],
+          recentActivities: []
+        });
         return;
       }
 
@@ -746,21 +676,37 @@ export const useAppState = () => {
 
       console.log('📚 Topic progress loaded:', topicProgress?.length || 0);
 
-      // Quiz sonuçları ve konu tamamlamalarını birleştir
-      const quizActivities = quizResults.slice(0, 5).map(result => ({
-        title: result.subject_id ? `Quiz - ${result.subject_id}` : 'Genel Quiz',
-        type: 'Quiz',
-        score: `%${result.score_percentage}`,
-        date: new Date(result.completed_at).toLocaleDateString('tr-TR', { 
-          day: 'numeric', 
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit'
-        }),
-        correct: result.correct_answers,
-        total: result.total_questions,
-        timestamp: new Date(result.completed_at).getTime()
-      }));
+      // Quiz sonuçları için subject ve test bilgilerini al
+      const quizActivities = await Promise.all(
+        quizResults.slice(0, 10).map(async (result) => {
+          // Subject bilgisini al
+          const subject = subjects.find(s => s.id === result.subject_id);
+          const subjectTitle = subject?.title || result.subject_id || 'Genel Quiz';
+          
+          // Test bilgisini al (eğer test_id varsa)
+          let testTitle = '';
+          if (result.test_id) {
+            const test = subject?.tests?.find(t => t.id.toString() === result.test_id);
+            testTitle = test?.title || `Test ${result.test_id}`;
+          }
+          
+          return {
+            title: subjectTitle,
+            testTitle: testTitle,
+            type: 'Quiz',
+            score: `%${result.score_percentage}`,
+            date: new Date(result.completed_at).toLocaleDateString('tr-TR', { 
+              day: 'numeric', 
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit'
+            }),
+            correct: result.correct_answers,
+            total: result.total_questions,
+            timestamp: new Date(result.completed_at).getTime()
+          };
+        })
+      );
 
       // Topic progress için subject ve topic bilgilerini al
       const topicActivities = await Promise.all(
@@ -825,6 +771,7 @@ export const useAppState = () => {
     activePracticeExamId,
     activeTestId,
     activeTestSubjectId,
+    activeQuizTestId,
     announcements,
     notes,
     userRole,
@@ -851,6 +798,7 @@ export const useAppState = () => {
     setActivePracticeExamId,
     setActiveTestId,
     setActiveTestSubjectId,
+    setActiveQuizTestId,
     setAnnouncements,
     setNotes,
     setUserRole,

@@ -47,7 +47,7 @@ const NotesView: React.FC<NotesViewProps> = ({ notes, onAddNote, onDeleteNote, o
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8 pb-8 md:pb-0">
        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Not Defterim</h2>

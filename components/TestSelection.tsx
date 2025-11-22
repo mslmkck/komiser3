@@ -58,13 +58,13 @@ const TestSelection: React.FC<TestSelectionProps> = ({
   // Ders seçimi görünümü
   if (!selectedSubject) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6 md:space-y-8 pb-8 md:pb-0">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Testlerim</h2>
           <p className="text-gray-500 dark:text-gray-400 mt-1">Test çözmek istediğiniz dersi seçin</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 pb-8 md:pb-0">
           {subjects.map((subject) => {
             const Icon = getIcon(subject.icon);
             const testCount = subject.tests?.length || 0;
@@ -101,9 +101,9 @@ const TestSelection: React.FC<TestSelectionProps> = ({
   const tests = selectedSubject.tests || [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 md:space-y-8 pb-8 md:pb-0">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <button
             onClick={() => setSelectedSubject(null)}

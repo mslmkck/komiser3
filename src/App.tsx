@@ -15,6 +15,7 @@ import PracticeExamDetail from '../components/PracticeExamDetail';
 import UsersList from '../components/UsersList';
 import MessagesView from '../components/MessagesView';
 import LoginView from '../components/LoginView';
+import PerformanceView from '../components/PerformanceView';
 import { ViewState, EventType, Subject } from './types';
 import { useAppState } from './hooks/useAppState';
 import { useAppHandlers } from './hooks/useAppHandlers';
@@ -164,6 +165,7 @@ const App = () => {
       questionCount: test.questionCount
     };
     state.setQuizSubject(testSubject);
+    state.setActiveQuizTestId(test.id); // Test ID'yi kaydet
     state.setIsGeneralExam(false);
     state.setView(ViewState.QUIZ);
   };
@@ -218,6 +220,7 @@ const App = () => {
 
   const handleQuizClose = () => {
     state.setQuizSubject(null);
+    state.setActiveQuizTestId(null); // Test ID'yi temizle
     if (state.isGeneralExam) {
       state.setView(ViewState.PRACTICE_EXAMS);
     } else {
@@ -276,7 +279,7 @@ const App = () => {
                )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 pb-8 md:pb-0">
               {state.subjects.map((subject) => (
                 <div key={subject.id} className="group bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col">
                   <div className={`h-32 w-full relative overflow-hidden`} style={{ backgroundColor: `${subject.color}20` }}>
@@ -373,6 +376,7 @@ const App = () => {
             subject={state.quizSubject} 
             onClose={handleQuizClose} 
             durationMinutes={state.isGeneralExam ? 120 : undefined}
+            testId={state.activeQuizTestId || undefined}
             onReportQuestion={handlers.handleReportQuestion}
             onQuizComplete={handlers.handleQuizComplete}
           />
@@ -405,6 +409,7 @@ const App = () => {
              users={state.users}
              onSendMessage={handlers.handleSendMessage}
              initialSelectedUserId={state.selectedChatUserId}
+             onMessagesRead={state.loadMessages}
           />
         );
 
@@ -427,13 +432,22 @@ const App = () => {
           />
         );
 
+      case ViewState.PERFORMANCE:
+        return (
+          <PerformanceView 
+            subjects={state.subjects}
+            userStats={state.userStats}
+            userName={state.userProfile?.name}
+          />
+        );
+
       default:
         return null;
     }
   };
 
   return (
-    <div className="min-h-screen flex bg-[#f8fafc] dark:bg-gray-900 font-sans transition-colors">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#f8fafc] dark:bg-gray-900 font-sans transition-colors">
       <Sidebar 
         currentView={state.currentView} 
         setView={handleViewChange} 
@@ -451,7 +465,7 @@ const App = () => {
         ></div>
       )}
 
-      <main className="flex-1 flex flex-col min-h-screen md:h-screen md:overflow-hidden relative">
+      <main className="flex-1 flex flex-col min-h-screen w-full relative">
         <header className="h-16 md:h-20 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between px-4 md:px-6 lg:px-10 shadow-sm transition-colors flex-shrink-0 relative z-50">
           <div className="flex items-center">
              <button 
@@ -657,8 +671,10 @@ const App = () => {
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-10 pb-safe relative">
-          {renderContent()}
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-10 pb-safe relative w-full" style={{ paddingBottom: 'max(2rem, env(safe-area-inset-bottom))' }}>
+          <div className="max-w-[1920px] mx-auto w-full">
+            {renderContent()}
+          </div>
         </div>
       </main>
     </div>

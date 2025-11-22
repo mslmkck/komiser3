@@ -550,24 +550,75 @@ export const useAppHandlers = (props: UseAppHandlersProps) => {
 
   const handleUpdatePracticeExam = async (updatedExam: PracticeExam) => {
     try {
-      const { error } = await (supabase as any)
+      console.log('🔄 Updating practice exam:', updatedExam);
+      
+      // 1. Sınav bilgilerini güncelle
+      const { error: examError } = await (supabase as any)
         .from('practice_exams')
         .update({
           title: updatedExam.title,
           description: updatedExam.description,
           duration: updatedExam.duration,
           difficulty: updatedExam.difficulty,
-          question_count: updatedExam.questionCount,
+          question_count: updatedExam.questions?.length || 0,
           updated_at: new Date().toISOString()
         })
         .eq('id', updatedExam.id.toString());
 
-      if (error) throw error;
+      if (examError) {
+        console.error('❌ Exam update error:', examError);
+        throw examError;
+      }
+
+      // 2. Soruları güncelle
+      if (updatedExam.questions && updatedExam.questions.length > 0) {
+        console.log('🔄 Updating questions for exam:', updatedExam.id, 'Count:', updatedExam.questions.length);
+        
+        // Önce bu sınava ait tüm soruları sil
+        const { error: deleteError } = await supabase
+          .from('practice_exam_questions')
+          .delete()
+          .eq('exam_id', updatedExam.id.toString());
+
+        if (deleteError) {
+          console.error('❌ Delete old questions error:', deleteError);
+        }
+
+        // Yeni soruları ekle
+        const questionsToInsert = updatedExam.questions.map((q: any) => ({
+          exam_id: parseInt(updatedExam.id.toString()),
+          text: q.text,
+          options: JSON.stringify(q.options),
+          correct_answer: q.correctAnswer,
+          explanation: q.explanation || ''
+        }));
+
+        console.log('📝 Inserting questions:', questionsToInsert.length);
+
+        const { data: insertedQuestions, error: questionsError } = await supabase
+          .from('practice_exam_questions')
+          .insert(questionsToInsert as any)
+          .select();
+
+        if (questionsError) {
+          console.error('❌ Questions insert error:', questionsError);
+          alert('Sorular kaydedilirken hata: ' + questionsError.message);
+        } else {
+          console.log('✅ Questions inserted:', insertedQuestions?.length);
+        }
+      }
 
       setPracticeExams(prev => prev.map(e => e.id === updatedExam.id ? updatedExam : e));
+      
+      // Practice exams'i yeniden yükle
+      if (typeof loadSubjects === 'function') {
+        await loadSubjects();
+      }
+      
       alert('Sınav güncellendi.');
+      console.log('✅ Practice exam updated successfully');
     } catch (error) {
-      console.error('Error updating practice exam:', error);
+      console.error('❌ Error updating practice exam:', error);
       alert('Sınav güncellenirken bir hata oluştu.');
     }
   };
@@ -703,7 +754,7 @@ export const useAppHandlers = (props: UseAppHandlersProps) => {
       const dataTyped = data as any;
 
       const newMessage = {
-        id: dataTyped.id ? (isNaN(parseInt(dataTyped.id)) ? Date.now() : parseInt(dataTyped.id)) : Date.now(),
+        id: dataTyped.id, // ID'yi olduğu gibi kullan
         senderId: dataTyped.sender_id,
         receiverId: dataTyped.receiver_id,
         content: dataTyped.content,
@@ -772,6 +823,7 @@ export const useAppHandlers = (props: UseAppHandlersProps) => {
 
   const handleQuizComplete = async (result: {
     subjectId: string;
+    testId?: number;
     totalQuestions: number;
     correctAnswers: number;
     wrongAnswers: number;
@@ -788,6 +840,7 @@ export const useAppHandlers = (props: UseAppHandlersProps) => {
         .insert([{
           user_id: userProfile.id,
           subject_id: result.subjectId,
+          test_id: result.testId || null,
           total_questions: result.totalQuestions,
           correct_answers: result.correctAnswers,
           wrong_answers: result.wrongAnswers,

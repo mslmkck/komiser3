@@ -7,9 +7,11 @@ interface QuizRunnerProps {
   subject: Subject;
   onClose: () => void;
   durationMinutes?: number;
+  testId?: number;
   onReportQuestion?: (questionId: number, questionText: string, reason: string) => void;
   onQuizComplete?: (result: {
     subjectId: string;
+    testId?: number;
     totalQuestions: number;
     correctAnswers: number;
     wrongAnswers: number;
@@ -18,7 +20,7 @@ interface QuizRunnerProps {
   }) => void;
 }
 
-const QuizRunner: React.FC<QuizRunnerProps> = ({ subject, onClose, durationMinutes, onReportQuestion, onQuizComplete }) => {
+const QuizRunner: React.FC<QuizRunnerProps> = ({ subject, onClose, durationMinutes, testId, onReportQuestion, onQuizComplete }) => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -214,6 +216,7 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ subject, onClose, durationMinut
                 
                 onQuizComplete({
                   subjectId: subject.id,
+                  testId: testId,
                   totalQuestions,
                   correctAnswers,
                   wrongAnswers,

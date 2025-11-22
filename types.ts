@@ -13,7 +13,8 @@ export enum ViewState {
   PRACTICE_EXAMS = 'PRACTICE_EXAMS', // Deneme Sınavları Listesi
   PRACTICE_EXAM_DETAIL = 'PRACTICE_EXAM_DETAIL', // Deneme Sınavı Düzenleme (Admin)
   USERS = 'USERS', // Öğrenci Listesi (Admin)
-  MESSAGES = 'MESSAGES' // Mesajlaşma / Yardım Merkezi
+  MESSAGES = 'MESSAGES', // Mesajlaşma / Yardım Merkezi
+  PERFORMANCE = 'PERFORMANCE' // Performans Analizi
 }
 
 export type UserRole = 'admin' | 'student';
@@ -153,7 +154,7 @@ export interface QuestionReport {
 }
 
 export interface Message {
-  id: number;
+  id: number | string; // BIGINT veya UUID olabilir
   senderId: string;
   receiverId: string;
   content: string;

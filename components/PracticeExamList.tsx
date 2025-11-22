@@ -26,8 +26,8 @@ const PracticeExamList: React.FC<PracticeExamListProps> = ({ exams, userRole, on
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 md:space-y-8 animate-fadeIn pb-8 md:pb-0">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Deneme Sınavları</h2>
           <p className="text-gray-500 mt-1">Gerçek sınav provası için hazırlanmış genel denemeler.</p>
@@ -81,9 +81,9 @@ const PracticeExamList: React.FC<PracticeExamListProps> = ({ exams, userRole, on
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 pb-8 md:pb-0">
         {exams.map((exam) => (
-          <div key={exam.id} className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 hover:shadow-lg transition-all duration-300 group relative overflow-hidden">
+          <div key={exam.id} className="bg-white dark:bg-gray-800 rounded-xl md:rounded-2xl border border-gray-200 dark:border-gray-700 p-4 md:p-6 hover:shadow-lg transition-all duration-300 group relative overflow-hidden">
             {/* Decorational Background Element */}
             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full -mr-16 -mt-16 opacity-50 group-hover:scale-150 transition-transform duration-500"></div>
             
@@ -129,7 +129,7 @@ const PracticeExamList: React.FC<PracticeExamListProps> = ({ exams, userRole, on
               <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-700 p-3 rounded-lg mb-6">
                  <div className="flex items-center gap-1.5">
                     <AlertCircle className="w-4 h-4 text-gray-400" />
-                    <span>{exam.questionCount} Soru</span>
+                    <span>{exam.questions?.length || 0} Soru</span>
                  </div>
                  <div className="w-px h-4 bg-gray-300"></div>
                  <div className="flex items-center gap-1.5">
