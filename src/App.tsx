@@ -15,7 +15,7 @@ import PracticeExamDetail from '../components/PracticeExamDetail';
 import UsersList from '../components/UsersList';
 import MessagesView from '../components/MessagesView';
 import LoginView from '../components/LoginView';
-import PerformanceView from '../components/PerformanceView';
+import StatisticsView from '../components/StatisticsView';
 import { ViewState, EventType, Subject } from './types';
 import { useAppState } from './hooks/useAppState';
 import { useAppHandlers } from './hooks/useAppHandlers';
@@ -434,9 +434,9 @@ const App = () => {
           />
         );
 
-      case ViewState.PERFORMANCE:
+      case ViewState.STATISTICS:
         return (
-          <PerformanceView 
+          <StatisticsView 
             subjects={state.subjects}
             userStats={state.userStats}
             userName={state.userProfile?.name}

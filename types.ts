@@ -14,7 +14,7 @@ export enum ViewState {
   PRACTICE_EXAM_DETAIL = 'PRACTICE_EXAM_DETAIL', // Deneme Sınavı Düzenleme (Admin)
   USERS = 'USERS', // Öğrenci Listesi (Admin)
   MESSAGES = 'MESSAGES', // Mesajlaşma / Yardım Merkezi
-  PERFORMANCE = 'PERFORMANCE' // Performans Analizi
+  STATISTICS = 'STATISTICS' // İstatistiklerim
 }
 
 export type UserRole = 'admin' | 'student';
