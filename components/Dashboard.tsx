@@ -332,7 +332,7 @@ const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       {/* Quick Stats Row */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
         
         {/* Total Questions */}
         <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
@@ -360,19 +360,7 @@ const Dashboard: React.FC<DashboardProps> = ({
            </div>
         </div>
 
-        {/* View Details Button */}
-        <div className="col-span-2 lg:col-span-1 bg-gradient-to-br from-purple-600 to-blue-600 p-4 md:p-6 rounded-2xl shadow-sm hover:shadow-lg transition-all cursor-pointer group"
-             onClick={() => setView(ViewState.STATISTICS)}>
-           <div className="flex items-center justify-between h-full">
-              <div>
-                <p className="text-white/80 text-xs md:text-sm mb-1">Detaylı Analiz</p>
-                <p className="text-white font-bold text-base md:text-lg">İstatistiklerim →</p>
-              </div>
-              <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <TrendingUp className="w-5 h-5 md:w-6 md:h-6 text-white" />
-              </div>
-           </div>
-        </div>
+
       </div>
 
       {/* Announcements and Activities Row */}
@@ -426,12 +414,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-base md:text-lg font-bold text-gray-800 dark:text-gray-200">Son Aktivitelerim</h3>
-          <button 
-            onClick={() => setView(ViewState.STATISTICS)}
-            className="text-xs md:text-sm text-blue-600 dark:text-blue-400 hover:underline font-medium flex items-center gap-1"
-          >
-            Tümünü Gör <TrendingUp className="w-3 h-3" />
-          </button>
+
         </div>
         <div className="space-y-2.5">
           {userStats?.recentActivities && userStats.recentActivities.length > 0 ? (

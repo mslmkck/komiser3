@@ -18,8 +18,6 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, setView, isMobileMenuOpe
     { id: ViewState.SUBJECTS, label: 'Derslerim', icon: BookOpen },
     { id: ViewState.TEST_SELECTION, label: 'Testlerim', icon: FileQuestion }, 
     { id: ViewState.PRACTICE_EXAMS, label: 'Deneme Sınavları', icon: PenTool },
-    // Student Only Item
-    ...(userRole === 'student' ? [{ id: ViewState.STATISTICS, label: 'İstatistiklerim', icon: TrendingUp }] : []),
     { id: ViewState.STATS, label: 'Takvim', icon: CalendarDays },
     // Admin Only Item
     ...(userRole === 'admin' ? [{ id: ViewState.USERS, label: 'Öğrenciler', icon: Users }] : []),
