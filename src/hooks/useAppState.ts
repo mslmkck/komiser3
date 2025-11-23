@@ -736,7 +736,7 @@ export const useAppState = () => {
               }
             }
           } catch (err) {
-            console.warn('⚠️ Could not load subject/test info:', err);
+            // Sessizce atla - kritik değil
           }
           
           return {
@@ -778,14 +778,14 @@ export const useAppState = () => {
             const { data: topicData } = await supabase
               .from('topics')
               .select('title')
-              .eq('id', tp.topic_id)
+              .eq('id', parseInt(tp.topic_id))
               .single();
             
             if (topicData) {
               topicTitle = topicData.title;
             }
           } catch (err) {
-            console.warn('⚠️ Could not load subject/topic info:', err);
+            // Sessizce atla - kritik değil
           }
           
           return {
