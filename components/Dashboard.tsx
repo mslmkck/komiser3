@@ -332,10 +332,10 @@ const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       {/* Quick Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
         
         {/* Total Questions */}
-        <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
+        <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
            <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
                 <CheckCircle2 className="w-5 h-5 md:w-6 md:h-6 text-blue-600 dark:text-blue-400" />
@@ -348,7 +348,7 @@ const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* Success Rate */}
-        <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
+        <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
            <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
                 <TrendingUp className="w-5 h-5 md:w-6 md:h-6 text-green-600 dark:text-green-400" />
@@ -360,6 +360,21 @@ const Dashboard: React.FC<DashboardProps> = ({
            </div>
         </div>
 
+        {/* Analytics Button */}
+        <div 
+          className="bg-gradient-to-br from-purple-600 to-blue-600 p-4 md:p-6 rounded-2xl shadow-sm hover:shadow-lg transition-all cursor-pointer group"
+          onClick={() => setView(ViewState.ANALYTICS)}
+        >
+           <div className="flex items-center justify-between h-full">
+              <div>
+                <p className="text-white/80 text-xs md:text-sm mb-1">Detaylı Analiz</p>
+                <p className="text-white font-bold text-base md:text-lg">Grafikler →</p>
+              </div>
+              <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <TrendingUp className="w-5 h-5 md:w-6 md:h-6 text-white" />
+              </div>
+           </div>
+        </div>
 
       </div>
 

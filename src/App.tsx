@@ -15,6 +15,7 @@ import PracticeExamDetail from '../components/PracticeExamDetail';
 import UsersList from '../components/UsersList';
 import MessagesView from '../components/MessagesView';
 import LoginView from '../components/LoginView';
+import AnalyticsView from '../components/AnalyticsView';
 
 import { ViewState, EventType, Subject } from './types';
 import { useAppState } from './hooks/useAppState';
@@ -431,6 +432,15 @@ const App = () => {
              onAddNote={handlers.handleAddNote}
              onDeleteNote={handlers.handleDeleteNote}
              onUpdateNote={handlers.handleUpdateNote}
+          />
+        );
+
+      case ViewState.ANALYTICS:
+        return (
+          <AnalyticsView 
+            subjects={state.subjects}
+            userStats={state.userStats}
+            userName={state.userProfile?.name}
           />
         );
 
