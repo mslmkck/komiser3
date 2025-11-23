@@ -226,6 +226,17 @@ export const useAppState = () => {
             questions: [] // Boş başlat, gerektiğinde yükle
           }));
 
+          // Admin için soruları yükle, öğrenci için lazy load
+          let questionsData: any[] = [];
+          if (userRole === 'admin') {
+            const { data: allQuestions } = await supabase
+              .from('questions')
+              .select('*')
+              .eq('subject_id', subject.id)
+              .order('id');
+            questionsData = allQuestions || [];
+          }
+
           return {
             id: subject.id,
             title: subject.title,
@@ -240,7 +251,13 @@ export const useAppState = () => {
               content: t.content || '', // İçeriği yükle
               isCompleted: completedTopicIds.has(t.id.toString())
             })),
-            questions: [], // Lazy load - gerektiğinde yükle
+            questions: questionsData.map((q: any) => ({
+              id: parseInt(q.id),
+              text: q.text,
+              options: [q.option_a, q.option_b, q.option_c, q.option_d],
+              correctAnswer: q.correct_answer,
+              explanation: q.explanation
+            })),
             tests: testsWithQuestions
           };
         })
@@ -467,7 +484,8 @@ export const useAppState = () => {
         return;
       }
 
-      console.log('📊 Found users:', data.length);
+      console.log('📊 Found users:', data.length, '| Target role:', targetRole, '| Current role:', userRole);
+      console.log('👥 Users data:', data);
 
       // Eğer öğrenci ise, admin'i basit formatta döndür
       if (userRole === 'student') {

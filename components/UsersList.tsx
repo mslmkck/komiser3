@@ -11,6 +11,8 @@ interface UsersListProps {
 }
 
 const UsersList: React.FC<UsersListProps> = ({ users, onMessageUser }) => {
+  console.log('👥 UsersList render - users:', users?.length, users);
+  
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<UserAnalytics | null>(null);
 
