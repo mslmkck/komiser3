@@ -435,6 +435,11 @@ const App = () => {
         );
 
       case ViewState.STATISTICS:
+        console.log('🎯 Rendering StatisticsView with:', {
+          subjects: state.subjects?.length,
+          userStats: state.userStats,
+          userName: state.userProfile?.name
+        });
         return (
           <StatisticsView 
             subjects={state.subjects}
