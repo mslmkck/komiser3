@@ -247,7 +247,7 @@ const App = () => {
   }
 
   const renderContent = () => {
-    console.log('🔵 renderContent - currentView:', state.currentView);
+    console.log('🔵 renderContent - currentView:', state.currentView, '| userRole:', state.userRole);
     
     switch (state.currentView) {
       case ViewState.DASHBOARD:
@@ -435,7 +435,8 @@ const App = () => {
           />
         );
 
-      case ViewState.ANALYTICS:
+      case 'ANALYTICS':
+        console.log('🎯 ANALYTICS CASE - String match');
         return (
           <AnalyticsView 
             subjects={state.subjects}
