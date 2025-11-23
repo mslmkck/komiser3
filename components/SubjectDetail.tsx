@@ -37,6 +37,39 @@ const SubjectDetail: React.FC<SubjectDetailProps> = ({ subject, userRole, onStar
   });
   const [selectedTestId, setSelectedTestId] = useState<number | undefined>(undefined);
 
+  // Öğrenci için soruları yükle
+  useEffect(() => {
+    const loadQuestions = async () => {
+      if (userRole === 'student' && (!subject.questions || subject.questions.length === 0)) {
+        console.log('🔄 Loading questions for student...');
+        const { supabase } = await import('../src/lib/supabase');
+        const { data } = await supabase
+          .from('questions')
+          .select('*')
+          .eq('subject_id', subject.id)
+          .order('id');
+        
+        if (data && data.length > 0) {
+          const questions = data.map((q: any) => ({
+            id: parseInt(q.id),
+            text: q.text,
+            options: [q.option_a, q.option_b, q.option_c, q.option_d],
+            correctAnswer: q.correct_answer,
+            explanation: q.explanation
+          }));
+          
+          onUpdateSubject({
+            ...subject,
+            questions
+          });
+          console.log('✅ Questions loaded:', questions.length);
+        }
+      }
+    };
+    
+    loadQuestions();
+  }, [subject.id, userRole]);
+
   useEffect(() => {
      // Sync local topics state if prop updates (optional, but good for external updates)
      if (subject.topics) {
