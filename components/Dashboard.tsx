@@ -378,37 +378,28 @@ const Dashboard: React.FC<DashboardProps> = ({
 
       </div>
 
-      {/* Announcements and Activities Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        {/* Announcements (Card Style) */}
-        <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold text-gray-800 dark:text-gray-200 text-base md:text-lg">Güncel Duyurular</h3>
-            <div className="bg-blue-50 dark:bg-blue-900/30 p-2 rounded-lg">
-               <BellRing className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            </div>
+      {/* Announcements and Activities Row - Minimized */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Announcements - Compact */}
+        <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-bold text-gray-800 dark:text-gray-200 text-sm">📢 Güncel Duyurular</h3>
+            <span className="text-xs text-gray-400">{announcements.length} duyuru</span>
           </div>
           
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             
-            {announcements.slice(0, 4).map((ann) => {
+            {announcements.slice(0, 3).map((ann) => {
                const style = getAnnouncementStyles(ann.type);
                return (
-                <div key={ann.id} className={`group p-3 md:p-3.5 rounded-xl border ${style.border} ${style.bg} hover:shadow-sm transition-all cursor-pointer`}>
-                  <div className="flex items-start gap-3">
-                    <div className={`w-8 h-8 rounded-lg ${style.badgeBg} flex items-center justify-center flex-shrink-0`}>
+                <div key={ann.id} className={`group p-2.5 rounded-lg border ${style.border} ${style.bg} hover:shadow-sm transition-all cursor-pointer`}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg flex-shrink-0">
                       {ann.type === 'exam' ? '📝' : ann.type === 'system' ? '⚙️' : '📚'}
-                    </div>
+                    </span>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${style.badgeBg} ${style.badgeText} uppercase tracking-wide`}>
-                            {style.label}
-                        </span>
-                        <span className="text-[10px] text-gray-400 flex items-center">
-                            <Clock className="w-3 h-3 mr-1"/> {getRelativeTime(ann.date)}
-                        </span>
-                      </div>
-                      <p className={`text-sm font-medium text-gray-800 dark:text-gray-200 line-clamp-2`}>{ann.title}</p>
+                      <p className="text-xs font-medium text-gray-800 dark:text-gray-200 line-clamp-1">{ann.title}</p>
+                      <span className="text-[10px] text-gray-400">{getRelativeTime(ann.date)}</span>
                     </div>
                   </div>
                 </div>
@@ -416,81 +407,58 @@ const Dashboard: React.FC<DashboardProps> = ({
             })}
 
             {announcements.length === 0 && (
-               <div className="text-center text-gray-400 py-8">
-                  <BellRing className="w-10 h-10 mx-auto mb-2 opacity-20" />
-                  <p className="text-sm">Henüz duyuru yok.</p>
+               <div className="text-center text-gray-400 py-4">
+                  <p className="text-xs">Henüz duyuru yok</p>
                </div>
             )}
 
           </div>
         </div>
 
-        {/* Recent Activities */}
-        <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base md:text-lg font-bold text-gray-800 dark:text-gray-200">Son Aktivitelerim</h3>
-
+        {/* Recent Activities - Compact */}
+        <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-bold text-gray-800 dark:text-gray-200">🔥 Son Aktiviteler</h3>
+          <span className="text-xs text-gray-400">{userStats?.recentActivities?.length || 0} aktivite</span>
         </div>
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {userStats?.recentActivities && userStats.recentActivities.length > 0 ? (
-            userStats.recentActivities.slice(0, 5).map((activity, idx) => {
+            userStats.recentActivities.slice(0, 3).map((activity, idx) => {
               const isTopicCompletion = activity.type === 'Topic';
               return (
-                <div key={idx} className={`p-3 md:p-3.5 rounded-xl border transition-all hover:shadow-sm ${
+                <div key={idx} className={`p-2.5 rounded-lg border transition-all hover:shadow-sm ${
                   isTopicCompletion 
                     ? 'bg-green-50 dark:bg-green-900/20 border-green-100 dark:border-green-900/30' 
                     : 'bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-900/30'
                 }`}>
-                   <div className="flex items-start gap-3">
-                      <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-white font-bold text-sm flex-shrink-0 ${
-                        isTopicCompletion ? 'bg-green-500' : 'bg-blue-500'
+                   <div className="flex items-center gap-2">
+                      <span className={`text-lg flex-shrink-0 ${
+                        isTopicCompletion ? 'text-green-600' : 'text-blue-600'
                       }`}>
                          {isTopicCompletion ? '✓' : '📝'}
-                      </div>
+                      </span>
                       <div className="flex-1 min-w-0">
-                         <h4 className="font-bold text-gray-800 dark:text-gray-200 text-sm mb-0.5 truncate">
+                         <h4 className="font-medium text-gray-800 dark:text-gray-200 text-xs truncate">
                            {activity.title}
                          </h4>
-                         {isTopicCompletion ? (
-                           <p className="text-xs text-gray-600 dark:text-gray-400 truncate">
-                             {activity.topicTitle || 'Konu'} tamamlandı
+                         {!isTopicCompletion && (
+                           <p className="text-[10px] text-gray-500">
+                             {activity.correct}/{activity.total} doğru
                            </p>
-                         ) : (
-                           <>
-                             {activity.testTitle && (
-                               <p className="text-xs text-gray-600 dark:text-gray-400 font-medium truncate mb-0.5">
-                                 {activity.testTitle}
-                               </p>
-                             )}
-                             <p className="text-xs text-gray-500 dark:text-gray-500">
-                               {activity.correct}/{activity.total} doğru
-                             </p>
-                           </>
                          )}
-                         <div className="flex items-center gap-2 mt-1">
-                           <span className="text-[10px] text-gray-400 flex items-center">
-                             <Clock className="w-3 h-3 mr-1"/> {activity.date}
-                           </span>
-                         </div>
                       </div>
-                      <div className="text-right shrink-0">
-                         <span className={`block font-bold ${
-                           isTopicCompletion 
-                             ? 'text-green-600 dark:text-green-400 text-2xl' 
-                             : 'text-blue-600 dark:text-blue-400 text-base'
-                         }`}>
-                           {activity.score}
-                         </span>
-                      </div>
+                      <span className={`font-bold text-sm ${
+                        isTopicCompletion ? 'text-green-600' : 'text-blue-600'
+                      }`}>
+                        {activity.score}
+                      </span>
                    </div>
                 </div>
               );
             })
           ) : (
-            <div className="text-center py-8 text-gray-400">
-              <CheckCircle2 className="w-10 h-10 mx-auto mb-2 opacity-20" />
-              <p className="text-sm">Henüz aktivite yok.</p>
-              <p className="text-xs mt-2">Quiz çözdükçe aktiviteleriniz burada görünecek.</p>
+            <div className="text-center py-4 text-gray-400">
+              <p className="text-xs">Henüz aktivite yok</p>
             </div>
           )}
         </div>
