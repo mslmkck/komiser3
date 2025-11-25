@@ -5,16 +5,16 @@ import { Subject, SubjectTest, UserRole } from '../src/types';
 
 interface TestSelectionProps {
   subjects: Subject[];
-  onSelectTest: (subject: Subject, test: SubjectTest) => void;
+  onSelectTest: (subject: Subject, test: SubjectTest) => void | Promise<void>;
   userRole?: UserRole;
   onAddTest?: (subjectId: string, test: Omit<SubjectTest, 'id'>) => void;
   onDeleteTest?: (subjectId: string, testId: number) => void;
   onEditTest?: (subject: Subject, test: SubjectTest) => void;
 }
 
-const TestSelection: React.FC<TestSelectionProps> = ({ 
-  subjects, 
-  onSelectTest, 
+const TestSelection: React.FC<TestSelectionProps> = ({
+  subjects,
+  onSelectTest,
   userRole = 'student',
   onAddTest,
   onDeleteTest,
@@ -26,7 +26,7 @@ const TestSelection: React.FC<TestSelectionProps> = ({
 
   // Icon mapping helper
   const getIcon = (iconName: string) => {
-    switch(iconName) {
+    switch (iconName) {
       case 'scale': return Scale;
       case 'building': return Gavel;
       case 'flag': return Flag;
@@ -41,7 +41,7 @@ const TestSelection: React.FC<TestSelectionProps> = ({
 
   const handleAddTest = () => {
     if (!selectedSubject || !newTestTitle.trim() || !onAddTest) return;
-    
+
     const newTest: Omit<SubjectTest, 'id'> = {
       title: newTestTitle,
       description: `${selectedSubject.title} - ${newTestTitle}`,
@@ -49,7 +49,7 @@ const TestSelection: React.FC<TestSelectionProps> = ({
       questions: [],
       difficulty: 'Orta'
     };
-    
+
     onAddTest(selectedSubject.id, newTest);
     setNewTestTitle('');
     setShowAddTest(false);
@@ -69,20 +69,26 @@ const TestSelection: React.FC<TestSelectionProps> = ({
             const Icon = getIcon(subject.icon);
             const testCount = subject.tests?.length || 0;
             const totalQuestions = subject.tests?.reduce((sum, test) => sum + test.questionCount, 0) || 0;
-            
+
+            // Debug log
+            if (subject.id === '1') {
+              console.log('🔍 Anayasa Hukuku tests:', subject.tests);
+              console.log('🔍 Test count:', testCount);
+            }
+
             return (
               <button
                 key={subject.id}
                 onClick={() => setSelectedSubject(subject)}
                 className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 hover:shadow-lg transition-all duration-300 group text-left"
               >
-                <div 
+                <div
                   className="w-14 h-14 rounded-xl flex items-center justify-center mb-4 transition-colors"
                   style={{ backgroundColor: `${subject.color}20`, color: subject.color }}
                 >
                   <Icon className="w-8 h-8" />
                 </div>
-                
+
                 <h3 className="font-bold text-gray-900 dark:text-gray-100 text-lg mb-2">{subject.title}</h3>
                 <div className="space-y-1 text-sm text-gray-500 dark:text-gray-400">
                   <p>{testCount} Test</p>
@@ -112,7 +118,7 @@ const TestSelection: React.FC<TestSelectionProps> = ({
             <ArrowLeft className="w-5 h-5 text-gray-600 dark:text-gray-400" />
           </button>
           <div className="flex items-center gap-3">
-            <div 
+            <div
               className="w-12 h-12 rounded-xl flex items-center justify-center"
               style={{ backgroundColor: `${selectedSubject.color}20`, color: selectedSubject.color }}
             >
@@ -196,14 +202,19 @@ const TestSelection: React.FC<TestSelectionProps> = ({
                 <button
                   onClick={() => onSelectTest(selectedSubject, test)}
                   disabled={test.questionCount === 0 && userRole !== 'admin'}
-                  className={`flex-1 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition-all ${
-                    test.questionCount > 0 || userRole === 'admin'
+                  className={`flex-1 py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2 transition-all ${test.questionCount > 0 || userRole === 'admin'
                       ? 'bg-blue-600 text-white hover:bg-blue-700'
                       : 'bg-gray-100 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
-                  }`}
+                    }`}
                 >
-                  {test.questionCount > 0 ? 'Teste Başla' : userRole === 'admin' ? 'Teste Başla' : 'Soru Yok'}
-                  {(test.questionCount > 0 || userRole === 'admin') && <Play className="w-4 h-4" />}
+                  {test.questionCount > 0 || userRole === 'admin' ? (
+                    <>
+                      <Play className="w-4 h-4" />
+                      Teste Başla
+                    </>
+                  ) : (
+                    'Soru Yok'
+                  )}
                 </button>
 
                 {userRole === 'admin' && (

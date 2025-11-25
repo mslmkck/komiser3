@@ -53,7 +53,7 @@ SELECT
 FROM quiz_results qr
 LEFT JOIN subjects s ON s.id = qr.subject_id
 LEFT JOIN subject_tests st ON st.id = qr.test_id
-WHERE qr.user_id = auth.uid()  -- Giriş yapmış kullanıcı
+WHERE qr.user_id = auth.uid(7dd78c70-9e05-410b-ab80-e16f75d6e77a)  -- Giriş yapmış kullanıcı
 ORDER BY qr.completed_at DESC
 LIMIT 20;
 

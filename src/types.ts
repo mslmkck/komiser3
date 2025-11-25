@@ -13,7 +13,8 @@ export enum ViewState {
   PRACTICE_EXAMS = 'PRACTICE_EXAMS', // Deneme Sınavları Listesi
   PRACTICE_EXAM_DETAIL = 'PRACTICE_EXAM_DETAIL', // Deneme Sınavı Düzenleme (Admin)
   USERS = 'USERS', // Öğrenci Listesi (Admin)
-  MESSAGES = 'MESSAGES' // Mesajlaşma / Yardım Merkezi
+  MESSAGES = 'MESSAGES', // Mesajlaşma / Yardım Merkezi
+  ANALYTICS = 'ANALYTICS' // Analitik Görünümü
 }
 
 export type UserRole = 'admin' | 'student';
@@ -112,6 +113,7 @@ export interface UserProfile {
 export interface Announcement {
   id: number;
   title: string;
+  content?: string; // ✅ Eklendi
   type: 'exam' | 'system' | 'content';
   date: string; // ISO String or relative time hint
 }
@@ -154,10 +156,14 @@ export interface QuestionReport {
 }
 
 export interface Message {
-  id: number;
+  id: string; // UUID olarak değişti
   senderId: string;
   receiverId: string;
-  content: string;
+  message: string; // DB kolonu: message
+  subject?: string; // DB kolonu: subject
   timestamp: string;
   isRead: boolean;
+
+  // Geriye dönük uyumluluk için (bazı yerlerde content kullanılıyor olabilir)
+  content?: string;
 }

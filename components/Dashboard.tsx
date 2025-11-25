@@ -1,472 +1,275 @@
-import React, { useState } from 'react';
-import { 
-  MonitorPlay, FileQuestion, ClipboardList, StickyNote, 
-  CheckCircle2, Clock, TrendingUp, BellRing, Calendar,
-  Shield, AlertTriangle, Plus, Trash2, FileText, Users, MessageSquareWarning
+import React from 'react';
+import {
+  PlayCircle,
+  HelpCircle,
+  ClipboardList,
+  FileText,
+  CheckCircle2,
+  TrendingUp,
+  BarChart2,
+  Megaphone,
+  Flame,
+  Timer,
+  ArrowRight,
+  Bell
 } from 'lucide-react';
-import { Subject, ViewState, Announcement, UserRole, QuestionReport } from '../types';
+import { ViewState, UserRole, Announcement, CalendarEvent, EventType } from '../src/types';
 
 interface DashboardProps {
-  subjects: Subject[];
-  setView: (view: ViewState) => void;
-  daysLeft: number | null;
-  announcements: Announcement[];
   userRole: UserRole;
-  onAddAnnouncement: (title: string, type: 'exam' | 'system' | 'content') => void;
-  onDeleteAnnouncement: (id: number) => void;
-  pendingReports?: QuestionReport[];
-  onNavigateToCalendar?: () => void;
-  userStats?: {
-    totalQuestionsSolved: number;
-    successRate: number;
-    weeklyActivity: { day: string; count: number }[];
-    recentActivities?: any[];
-  };
-  userName?: string;
+  userProfile: any;
+  stats: any;
+  announcements: Announcement[];
+  events: CalendarEvent[];
+  setView: (view: ViewState) => void;
+  unreadMessagesCount?: number;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ 
-  subjects, 
-  setView, 
-  daysLeft, 
-  announcements, 
-  userRole, 
-  onAddAnnouncement, 
-  onDeleteAnnouncement, 
-  pendingReports = [],
-  onNavigateToCalendar,
-  userStats,
-  userName
+const Dashboard: React.FC<DashboardProps> = ({
+  userRole,
+  userProfile,
+  stats,
+  announcements = [],
+  events = [],
+  setView,
+  unreadMessagesCount
 }) => {
-  const isAdmin = userRole === 'admin';
+  // Sınava kalan gün hesaplama
+  const nextExam = (events || [])
+    .filter(e => e.type === EventType.EXAM && new Date(e.date) > new Date())
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())[0];
 
-  // State for Admin Announcement Form
-  const [newAnnounceTitle, setNewAnnounceTitle] = useState('');
-  const [newAnnounceType, setNewAnnounceType] = useState<'exam' | 'system' | 'content'>('system');
+  const daysLeft = nextExam
+    ? Math.ceil((new Date(nextExam.date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+    : null;
 
-  // --- COMMON DATA & FUNCTIONS ---
-
-  const getRelativeTime = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    
-    if (diffInSeconds < 60) return 'Az önce';
-    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} dk önce`;
-    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} saat önce`;
-    return `${Math.floor(diffInSeconds / 86400)} gün önce`;
-  };
-
-  const getAnnouncementStyles = (type: string) => {
-    switch(type) {
-      case 'exam': return { bg: 'bg-green-50/30', border: 'border-green-100', badgeBg: 'bg-green-100', badgeText: 'text-green-700', hoverText: 'group-hover:text-green-700', label: 'Sınav' };
-      case 'system': return { bg: 'bg-blue-50/30', border: 'border-blue-100', badgeBg: 'bg-blue-100', badgeText: 'text-blue-700', hoverText: 'group-hover:text-blue-700', label: 'Sistem' };
-      case 'content': return { bg: 'bg-purple-50/30', border: 'border-purple-100', badgeBg: 'bg-purple-100', badgeText: 'text-purple-700', hoverText: 'group-hover:text-purple-700', label: 'İçerik' };
-      default: return { bg: 'bg-gray-50', border: 'border-gray-100 dark:border-gray-700', badgeBg: 'bg-gray-200', badgeText: 'text-gray-700', hoverText: 'text-gray-900 dark:text-gray-100', label: 'Duyuru' };
-    }
-  };
-
-  const handleAdminAddAnnounce = () => {
-    if (!newAnnounceTitle) return;
-    onAddAnnouncement(newAnnounceTitle, newAnnounceType);
-    setNewAnnounceTitle('');
-  };
-
-  // --- ADMIN DASHBOARD RENDER ---
-
-  if (isAdmin) {
-    const totalQuestions = subjects.reduce((acc, s) => acc + (s.questions?.length || 0), 0);
-    const emptySubjects = subjects.filter(s => !s.questions || s.questions.length === 0).length;
-    
-    return (
-      <div className="space-y-6 md:space-y-8 animate-fadeIn pb-8 md:pb-0">
-        {/* Admin Welcome */}
-        <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-purple-100 shadow-sm bg-gradient-to-r from-white to-purple-50/30 flex flex-col md:flex-row items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-bold rounded uppercase">Yönetici Paneli</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">Sistem Durumu</h1>
-            <p className="text-gray-500">Platform içeriğini ve duyuruları buradan yönetebilirsiniz.</p>
-          </div>
-          <div className="mt-4 md:mt-0 flex gap-4">
-             <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm text-center min-w-[120px]">
-                <p className="text-xs text-gray-400 font-bold uppercase">Toplam Soru</p>
-                <p className="text-2xl font-bold text-gray-800 dark:text-gray-200">{totalQuestions}</p>
-             </div>
-             <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm text-center min-w-[120px]">
-                <p className="text-xs text-gray-400 font-bold uppercase">Ders Sayısı</p>
-                <p className="text-2xl font-bold text-gray-800 dark:text-gray-200">{subjects.length}</p>
-             </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          
-          {/* Left Column */}
-          <div className="space-y-6 md:space-y-8">
-            {/* Content Health */}
-            <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-bold text-gray-800 dark:text-gray-200 flex items-center">
-                  <FileText className="w-5 h-5 mr-2 text-gray-400" /> İçerik Sağlığı
-                </h3>
-                {emptySubjects > 0 && (
-                  <span className="px-3 py-1 bg-red-100 text-red-600 text-xs font-bold rounded-full flex items-center">
-                    <AlertTriangle className="w-3 h-3 mr-1" /> {emptySubjects} Ders Boş
-                  </span>
-                )}
-              </div>
-              
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="text-xs text-gray-400 uppercase bg-gray-50">
-                    <tr>
-                      <th className="px-4 py-3 rounded-l-lg">Ders Adı</th>
-                      <th className="px-4 py-3">Soru Sayısı</th>
-                      <th className="px-4 py-3 rounded-r-lg">Durum</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {subjects.map(subject => {
-                      const qCount = subject.questions?.length || 0;
-                      const isLow = qCount < 10;
-                      return (
-                        <tr key={subject.id} className="hover:bg-gray-50 transition-colors">
-                          <td className="px-4 py-3 font-medium text-gray-800 dark:text-gray-200">{subject.title}</td>
-                          <td className="px-4 py-3">{qCount}</td>
-                          <td className="px-4 py-3">
-                            {isLow ? (
-                              <span className="text-red-500 font-bold text-xs flex items-center">
-                                <AlertTriangle className="w-3 h-3 mr-1" /> Yetersiz
-                              </span>
-                            ) : (
-                              <span className="text-green-500 font-bold text-xs flex items-center">
-                                <CheckCircle2 className="w-3 h-3 mr-1" /> İyi
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-             {/* Pending Reports */}
-             <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
-                <div className="flex items-center justify-between mb-4">
-                   <h3 className="font-bold text-gray-800 dark:text-gray-200 flex items-center">
-                      <MessageSquareWarning className="w-5 h-5 mr-2 text-gray-400" /> Bekleyen Bildirimler
-                   </h3>
-                   <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold">
-                      {pendingReports.length} Adet
-                   </span>
-                </div>
-                {pendingReports.length === 0 ? (
-                  <p className="text-sm text-gray-500">İncelenecek hata bildirimi yok.</p>
-                ) : (
-                  <div className="space-y-3">
-                     {pendingReports.slice(0, 3).map(report => (
-                        <div key={report.id} className="p-3 bg-orange-50 border border-orange-100 rounded-xl">
-                           <div className="flex justify-between text-xs text-orange-800 mb-1 font-bold">
-                              <span>{report.userName}</span>
-                              <span>{new Date(report.date).toLocaleDateString('tr-TR')}</span>
-                           </div>
-                           <p className="text-sm text-gray-800 dark:text-gray-200 font-medium mb-1 line-clamp-1">Soru: {report.questionText}</p>
-                           <p className="text-xs text-gray-500 italic">" {report.reason} "</p>
-                        </div>
-                     ))}
-                     {pendingReports.length > 3 && (
-                        <button className="w-full text-center text-xs text-blue-600 font-bold hover:underline">
-                           Tümünü Gör
-                        </button>
-                     )}
-                  </div>
-                )}
-             </div>
-          </div>
-
-          {/* Right Column - Announcement Management */}
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm flex flex-col">
-            <h3 className="font-bold text-gray-800 dark:text-gray-200 mb-6 flex items-center">
-              <BellRing className="w-5 h-5 mr-2 text-gray-400" /> Duyuru Yönetimi
-            </h3>
-            
-            <div className="mb-6 bg-gray-50 p-4 rounded-xl border border-gray-100 dark:border-gray-700">
-               <label className="block text-xs font-bold text-gray-500 uppercase mb-2">Yeni Duyuru Ekle</label>
-               <div className="space-y-3">
-                  <input 
-                    type="text" 
-                    placeholder="Duyuru başlığı..." 
-                    className="w-full p-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:outline-none focus:border-purple-400"
-                    value={newAnnounceTitle}
-                    onChange={e => setNewAnnounceTitle(e.target.value)}
-                  />
-                  <div className="flex gap-2">
-                     <select 
-                       className="p-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm bg-white dark:bg-gray-800 outline-none"
-                       value={newAnnounceType}
-                       onChange={e => setNewAnnounceType(e.target.value as any)}
-                     >
-                        <option value="system">Sistem</option>
-                        <option value="exam">Sınav</option>
-                        <option value="content">İçerik</option>
-                     </select>
-                     <button 
-                       onClick={handleAdminAddAnnounce}
-                       className="flex-1 bg-purple-600 text-white rounded-lg text-sm font-bold hover:bg-purple-700 transition-colors flex items-center justify-center"
-                     >
-                       <Plus className="w-4 h-4 mr-2" /> Yayınla
-                     </button>
-                  </div>
-               </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto max-h-[400px] custom-scrollbar">
-               <h4 className="text-xs font-bold text-gray-400 uppercase mb-3">Yayındaki Duyurular</h4>
-               <div className="space-y-2">
-                 {announcements.map(ann => (
-                   <div key={ann.id} className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-lg hover:border-red-200 group transition-colors">
-                      <div className="flex items-center gap-3 overflow-hidden">
-                         <span className={`w-2 h-2 rounded-full flex-shrink-0 ${ann.type === 'exam' ? 'bg-green-500' : ann.type === 'system' ? 'bg-blue-500' : 'bg-purple-500'}`}></span>
-                         <p className="text-sm text-gray-700 truncate">{ann.title}</p>
-                      </div>
-                      <button 
-                        onClick={() => onDeleteAnnouncement(ann.id)}
-                        className="text-gray-300 hover:text-red-500 transition-colors p-1"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                   </div>
-                 ))}
-               </div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    );
-  }
-
-  // --- STUDENT DASHBOARD RENDER ---
-
-  const totalQuestionsSolved = userStats?.totalQuestionsSolved || 0;
-  const successRate = userStats?.successRate || 0;
-
-  const QuickActionCard = ({ icon: Icon, title, subtitle, color, bg, onClick }: any) => (
-    <button 
+  // İstatistik Kartı Bileşeni
+  const StatCard = ({ title, value, subtext, icon: Icon, colorClass, bgClass, onClick }: any) => (
+    <div
       onClick={onClick}
-      className="bg-white dark:bg-gray-800 p-3 md:p-6 rounded-xl md:rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 hover:shadow-md transition-all duration-200 flex flex-col items-center text-center group w-full"
+      className="bg-white dark:bg-gray-800 p-6 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-all cursor-pointer group"
     >
-      <div className={`p-2 md:p-4 rounded-full mb-2 md:mb-4 transition-transform group-hover:scale-110 duration-300 ${bg}`}>
-        <Icon className={`w-5 h-5 md:w-8 md:h-8 ${color}`} />
+      <div className="flex flex-col items-center text-center gap-4">
+        <div className={`w-16 h-16 rounded-full flex items-center justify-center ${bgClass} group-hover:scale-110 transition-transform duration-300`}>
+          <Icon className={`w-8 h-8 ${colorClass}`} />
+        </div>
+        <div>
+          <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 mb-1">{title}</h3>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{subtext}</p>
+        </div>
       </div>
-      <h3 className="text-sm md:text-lg font-bold text-gray-800 dark:text-gray-200 mb-0.5 md:mb-1">{title}</h3>
-      <p className="text-xs md:text-sm text-gray-500 hidden sm:block">{subtitle}</p>
-    </button>
+    </div>
+  );
+
+  // Küçük İstatistik Kartı
+  const MiniStatCard = ({ title, value, icon: Icon, colorClass, bgClass }: any) => (
+    <div className="bg-white dark:bg-gray-800 p-6 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm flex items-center gap-4">
+      <div className={`w-14 h-14 rounded-full flex items-center justify-center ${bgClass}`}>
+        <Icon className={`w-7 h-7 ${colorClass}`} />
+      </div>
+      <div>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{title}</p>
+        <h4 className="text-3xl font-bold text-gray-800 dark:text-gray-100">{value}</h4>
+      </div>
+    </div>
   );
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fadeIn pb-8 md:pb-0">
-      {/* Welcome Section */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm bg-gradient-to-r from-white to-blue-50/30">
+    <div className="p-6 space-y-8 animate-fadeIn pb-24">
+
+      {/* Üst Başlık ve Sınav Sayacı */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Merhaba, {userName || '��renci'}! 👋</h1>
-           <p className="text-gray-500">Bugünkü hedeflerine ulaşmak için harika bir gün.</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+            Merhaba, {userProfile?.name?.split(' ')[0] || 'Öğrenci'}! 👋
+          </h1>
+          <p className="text-gray-500 dark:text-gray-400">
+            Bugünkü hedeflerine ulaşmak için harika bir gün.
+          </p>
         </div>
-        <div 
-          className="mt-4 md:mt-0 flex items-center gap-3 bg-white dark:bg-gray-800 border border-blue-100 px-5 py-3 rounded-xl shadow-sm cursor-pointer hover:bg-blue-50 transition-all group"
-          onClick={onNavigateToCalendar}
-          title="Sınav tarihini düzenlemek için tıklayın"
-        >
-           <div className="bg-blue-100 p-2 rounded-lg group-hover:scale-110 transition-transform">
-             <Clock className="w-5 h-5 text-blue-600" />
-           </div>
-           <div>
-             <span className="block text-xs text-gray-500 font-bold uppercase">Sınava Kalan</span>
-             {daysLeft !== null ? (
-               <span className="block text-blue-800 font-bold text-lg">{daysLeft} Gün</span>
-             ) : (
-               <span className="block text-gray-400 font-bold text-sm mt-1 group-hover:text-blue-600">Tarih Belirle</span>
-             )}
-           </div>
+
+        <div className="bg-white dark:bg-gray-800 px-5 py-3 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center">
+            <Timer className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">SINAVA KALAN</p>
+            <p className="text-sm font-bold text-gray-900 dark:text-white">
+              {daysLeft !== null ? `${daysLeft} Gün` : 'Tarih Belirle'}
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <QuickActionCard 
-          icon={MonitorPlay} 
-          title="Derslerim" 
-          subtitle="Video dersler ve notlar" 
-          color="text-blue-600" 
-          bg="bg-blue-100"
+      {/* Ana Navigasyon Kartları */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatCard
+          title="Derslerim"
+          subtext="Video dersler ve notlar"
+          icon={PlayCircle}
+          colorClass="text-blue-600"
+          bgClass="bg-blue-50 dark:bg-blue-900/20"
           onClick={() => setView(ViewState.SUBJECTS)}
         />
-        <QuickActionCard 
-          icon={FileQuestion} 
-          title="Testlerim" 
-          subtitle="Konu bazlı test çöz" 
-          color="text-red-600" 
-          bg="bg-red-100"
+        <StatCard
+          title="Testlerim"
+          subtext="Konu bazlı test çöz"
+          icon={HelpCircle}
+          colorClass="text-red-500"
+          bgClass="bg-red-50 dark:bg-red-900/20"
           onClick={() => setView(ViewState.TEST_SELECTION)}
         />
-        <QuickActionCard 
-          icon={ClipboardList} 
-          title="Denemelerim" 
-          subtitle="Genel sınav provası" 
-          color="text-green-600" 
-          bg="bg-green-100"
-          onClick={() => setView(ViewState.QUIZ)}
+        <StatCard
+          title="Denemelerim"
+          subtext="Genel sınav provası"
+          icon={ClipboardList}
+          colorClass="text-green-500"
+          bgClass="bg-green-50 dark:bg-green-900/20"
+          onClick={() => setView(ViewState.PRACTICE_EXAMS)}
         />
-        <QuickActionCard 
-          icon={StickyNote} 
-          title="Notlarım" 
-          subtitle="Kişisel notlarını incele" 
-          color="text-orange-600" 
-          bg="bg-orange-100"
+        <StatCard
+          title="Notlarım"
+          subtext="Kişisel notlarını incele"
+          icon={FileText}
+          colorClass="text-orange-500"
+          bgClass="bg-orange-50 dark:bg-orange-900/20"
           onClick={() => setView(ViewState.NOTES)}
         />
       </div>
 
-      {/* Quick Stats Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-        
-        {/* Total Questions */}
-        <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
-           <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                <CheckCircle2 className="w-5 h-5 md:w-6 md:h-6 text-blue-600 dark:text-blue-400" />
-              </div>
-              <div>
-                <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400">Çözülen Soru</p>
-                <p className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">{totalQuestionsSolved}</p>
-              </div>
-           </div>
+      {/* İstatistikler ve Grafik Kartı */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Sol Taraf: Küçük İstatistikler */}
+        <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <MiniStatCard
+            title="Çözülen Soru"
+            value={stats?.totalQuestionsSolved || 0}
+            icon={CheckCircle2}
+            colorClass="text-blue-500"
+            bgClass="bg-blue-50 dark:bg-blue-900/20"
+          />
+          <MiniStatCard
+            title="Başarı Oranı"
+            value={`%${stats?.successRate || 0}`}
+            icon={TrendingUp}
+            colorClass="text-green-500"
+            bgClass="bg-green-50 dark:bg-green-900/20"
+          />
         </div>
 
-        {/* Success Rate */}
-        <div className="bg-white dark:bg-gray-800 p-4 md:p-6 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow">
-           <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 md:w-6 md:h-6 text-green-600 dark:text-green-400" />
-              </div>
-              <div>
-                <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400">Başarı Oranı</p>
-                <p className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-gray-100">%{successRate}</p>
-              </div>
-           </div>
-        </div>
-
-        {/* Analytics Button */}
-        <div 
-          className="bg-gradient-to-br from-purple-600 to-blue-600 p-4 md:p-6 rounded-2xl shadow-sm hover:shadow-lg transition-all cursor-pointer group"
+        {/* Sağ Taraf: Detaylı Analiz (Mor Kart) */}
+        <div
           onClick={() => setView(ViewState.ANALYTICS)}
+          className="bg-gradient-to-br from-purple-600 to-indigo-600 rounded-3xl p-6 text-white shadow-lg cursor-pointer hover:shadow-xl transition-all relative overflow-hidden group"
         >
-           <div className="flex items-center justify-between h-full">
-              <div>
-                <p className="text-white/80 text-xs md:text-sm mb-1">Detaylı Analiz</p>
-                <p className="text-white font-bold text-base md:text-lg">Grafikler →</p>
-              </div>
-              <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-white/20 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <TrendingUp className="w-5 h-5 md:w-6 md:h-6 text-white" />
-              </div>
-           </div>
-        </div>
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-10 -mt-10 blur-2xl"></div>
+          <div className="absolute bottom-0 left-0 w-24 h-24 bg-black/10 rounded-full -ml-10 -mb-10 blur-xl"></div>
 
+          <div className="relative z-10 flex flex-col h-full justify-between">
+            <div>
+              <p className="text-purple-100 text-sm font-medium mb-1">Detaylı Analiz</p>
+              <h3 className="text-2xl font-bold mb-4">Grafikler</h3>
+            </div>
+
+            <div className="flex justify-between items-end">
+              <button className="flex items-center gap-2 text-sm font-bold bg-white/20 hover:bg-white/30 px-4 py-2 rounded-xl transition-colors backdrop-blur-sm">
+                İncele <ArrowRight className="w-4 h-4" />
+              </button>
+              <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-sm">
+                <BarChart2 className="w-6 h-6 text-white" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Announcements and Activities Row - Minimized */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Announcements - Compact */}
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="font-bold text-gray-800 dark:text-gray-200 text-sm">📢 Güncel Duyurular</h3>
-            <span className="text-xs text-gray-400">{announcements.length} duyuru</span>
+      {/* Alt Bölüm: Duyurular ve Aktiviteler */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        {/* Duyurular */}
+        <div className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 p-6 shadow-sm h-full">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+              <Megaphone className="w-5 h-5 text-purple-500" />
+              Güncel Duyurular
+            </h3>
+            <span className="text-xs font-bold text-purple-600 bg-purple-50 dark:bg-purple-900/30 px-3 py-1 rounded-full">
+              {announcements.length} duyuru
+            </span>
           </div>
-          
-          <div className="space-y-2">
-            
-            {announcements.slice(0, 3).map((ann) => {
-               const style = getAnnouncementStyles(ann.type);
-               return (
-                <div key={ann.id} className={`group p-2.5 rounded-lg border ${style.border} ${style.bg} hover:shadow-sm transition-all cursor-pointer`}>
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg flex-shrink-0">
-                      {ann.type === 'exam' ? '📝' : ann.type === 'system' ? '⚙️' : '📚'}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-medium text-gray-800 dark:text-gray-200 line-clamp-1">{ann.title}</p>
-                      <span className="text-[10px] text-gray-400">{getRelativeTime(ann.date)}</span>
-                    </div>
+
+          <div className="space-y-4">
+            {announcements.length > 0 ? (
+              announcements.slice(0, 3).map((ann) => (
+                <div key={ann.id} className="flex gap-4 items-start group">
+                  <div className="w-10 h-10 rounded-2xl bg-green-50 dark:bg-green-900/20 flex items-center justify-center flex-shrink-0 group-hover:bg-green-100 transition-colors">
+                    {ann.type === 'exam' ? (
+                      <Timer className="w-5 h-5 text-green-600" />
+                    ) : (
+                      <Megaphone className="w-5 h-5 text-green-600" />
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-1 group-hover:text-green-600 transition-colors">
+                      {ann.title}
+                    </h4>
+                    <p className="text-xs text-gray-400">
+                      {new Date(ann.date).toLocaleDateString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
                   </div>
                 </div>
-               );
-            })}
-
-            {announcements.length === 0 && (
-               <div className="text-center text-gray-400 py-4">
-                  <p className="text-xs">Henüz duyuru yok</p>
-               </div>
+              ))
+            ) : (
+              <div className="text-center py-8 text-gray-400 text-sm">
+                Henüz duyuru yok.
+              </div>
             )}
-
           </div>
         </div>
 
-        {/* Recent Activities - Compact */}
-        <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-bold text-gray-800 dark:text-gray-200">🔥 Son Aktiviteler</h3>
-          <span className="text-xs text-gray-400">{userStats?.recentActivities?.length || 0} aktivite</span>
-        </div>
-        <div className="space-y-2">
-          {userStats?.recentActivities && userStats.recentActivities.length > 0 ? (
-            userStats.recentActivities.slice(0, 3).map((activity, idx) => {
-              const isTopicCompletion = activity.type === 'Topic';
-              return (
-                <div key={idx} className={`p-2.5 rounded-lg border transition-all hover:shadow-sm ${
-                  isTopicCompletion 
-                    ? 'bg-green-50 dark:bg-green-900/20 border-green-100 dark:border-green-900/30' 
-                    : 'bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-900/30'
-                }`}>
-                   <div className="flex items-center gap-2">
-                      <span className={`text-lg flex-shrink-0 ${
-                        isTopicCompletion ? 'text-green-600' : 'text-blue-600'
-                      }`}>
-                         {isTopicCompletion ? '✓' : '📝'}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                         <h4 className="font-medium text-gray-800 dark:text-gray-200 text-xs truncate">
-                           {activity.title}
-                         </h4>
-                         {!isTopicCompletion && (
-                           <p className="text-[10px] text-gray-500">
-                             {activity.correct}/{activity.total} doğru
-                           </p>
-                         )}
-                      </div>
-                      <span className={`font-bold text-sm ${
-                        isTopicCompletion ? 'text-green-600' : 'text-blue-600'
-                      }`}>
-                        {activity.score}
-                      </span>
-                   </div>
+        {/* Son Aktiviteler */}
+        <div className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 p-6 shadow-sm h-full">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+              <Flame className="w-5 h-5 text-orange-500" />
+              Son Aktiviteler
+            </h3>
+            <span className="text-xs font-bold text-orange-600 bg-orange-50 dark:bg-orange-900/30 px-3 py-1 rounded-full">
+              {stats?.recentActivities?.length || 0} aktivite
+            </span>
+          </div>
+
+          <div className="space-y-4">
+            {stats?.recentActivities && stats.recentActivities.length > 0 ? (
+              stats.recentActivities.slice(0, 3).map((activity: any, index: number) => (
+                <div key={index} className="flex gap-4 items-center group">
+                  <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-100 transition-colors">
+                    <CheckCircle2 className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="text-sm font-bold text-gray-800 dark:text-gray-200 mb-0.5">
+                      {activity.title}
+                    </h4>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      {activity.testTitle || activity.topicTitle || 'Tamamlandı'}
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-gray-400 bg-gray-50 dark:bg-gray-700/50 px-2 py-1 rounded-lg">
+                    {activity.score || 'Tamamlandı'}
+                  </span>
                 </div>
-              );
-            })
-          ) : (
-            <div className="text-center py-4 text-gray-400">
-              <p className="text-xs">Henüz aktivite yok</p>
-            </div>
-          )}
+              ))
+            ) : (
+              <div className="flex flex-col items-center justify-center h-40 text-gray-400">
+                <p className="text-sm">Henüz aktivite yok</p>
+              </div>
+            )}
+          </div>
         </div>
-        </div>
+
       </div>
     </div>
   );
 };
 
 export default Dashboard;
-

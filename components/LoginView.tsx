@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Hexagon, Mail, Lock, ArrowRight, AlertCircle, User } from 'lucide-react';
+import { Hexagon, Mail, Lock, ArrowRight, User } from 'lucide-react';
+import Button from './common/Button';
+import { useToast } from './common/Toast';
 
 interface LoginViewProps {
   onLogin: (email: string, pass: string) => void;
@@ -7,17 +9,16 @@ interface LoginViewProps {
 }
 
 const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
+  const { showToast } = useToast();
   const [isRegisterMode, setIsRegisterMode] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
     setIsLoading(true);
 
     // Simulate network delay
@@ -25,27 +26,48 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
       if (isRegisterMode) {
         // Registration validation
         if (!name || !email || !password || !confirmPassword) {
-          setError('Lütfen tüm alanları doldurun.');
+          showToast({
+            type: 'error',
+            title: 'Eksik Bilgi',
+            message: 'Lütfen tüm alanları doldurun.'
+          });
           setIsLoading(false);
           return;
         }
         if (password !== confirmPassword) {
-          setError('Şifreler eşleşmiyor.');
+          showToast({
+            type: 'error',
+            title: 'Şifre Hatası',
+            message: 'Şifreler eşleşmiyor.'
+          });
           setIsLoading(false);
           return;
         }
         if (password.length < 6) {
-          setError('Şifre en az 6 karakter olmalıdır.');
+          showToast({
+            type: 'warning',
+            title: 'Zayıf Şifre',
+            message: 'Şifre en az 6 karakter olmalıdır.'
+          });
           setIsLoading(false);
           return;
         }
         if (onRegister) {
           onRegister(name, email, password);
+          showToast({
+            type: 'success',
+            title: 'Kayıt Başarılı!',
+            message: 'Hesabınız oluşturuldu.'
+          });
         }
       } else {
         // Login validation
         if (!email || !password) {
-          setError('Lütfen tüm alanları doldurun.');
+          showToast({
+            type: 'error',
+            title: 'Eksik Bilgi',
+            message: 'Lütfen tüm alanları doldurun.'
+          });
           setIsLoading(false);
           return;
         }
@@ -57,7 +79,6 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
 
   const toggleMode = () => {
     setIsRegisterMode(!isRegisterMode);
-    setError('');
     setName('');
     setEmail('');
     setPassword('');
@@ -69,13 +90,13 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 font-sans">
       <div className="max-w-4xl w-full bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row animate-fadeIn">
-        
+
         {/* Left Side - Branding */}
         <div className="md:w-1/2 bg-gradient-to-br from-blue-600 to-indigo-800 p-12 text-white flex flex-col justify-between relative overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
           <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-blue-500 rounded-full mix-blend-multiply filter blur-xl opacity-70"></div>
           <div className="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500 rounded-full mix-blend-multiply filter blur-xl opacity-70"></div>
-          
+
           <div className="relative z-10">
             <div className="flex items-center gap-3 mb-8">
               <div className="bg-white dark:bg-gray-800/20 p-2 rounded-xl backdrop-blur-sm">
@@ -83,9 +104,9 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
               </div>
               <span className="text-2xl font-bold tracking-tight">Eğitim Platformu</span>
             </div>
-            
+
             <h1 className="text-4xl font-bold mb-6 leading-tight">
-              Geleceğinize <br/>
+              Geleceğinize <br />
               <span className="text-blue-200">Bugün Hazırlanın.</span>
             </h1>
             <p className="text-blue-100 text-lg leading-relaxed opacity-90">
@@ -96,8 +117,8 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
           <div className="relative z-10 mt-12">
             <div className="flex items-center gap-4 text-sm font-medium text-blue-200">
               <div className="flex -space-x-2">
-                {[1,2,3,4].map(i => (
-                  <img key={i} className="w-8 h-8 rounded-full border-2 border-indigo-800" src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${i*123}`} alt="User" />
+                {[1, 2, 3, 4].map(i => (
+                  <img key={i} className="w-8 h-8 rounded-full border-2 border-indigo-800" src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${i * 123}`} alt="User" />
                 ))}
               </div>
               <p>5.000+ Aday Hazırlanıyor</p>
@@ -112,27 +133,20 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
               {isRegisterMode ? 'Kayıt Ol' : 'Giriş Yap'}
             </h2>
             <p className="text-gray-500">
-              {isRegisterMode 
-                ? 'Yeni hesap oluşturmak için bilgilerinizi girin.' 
+              {isRegisterMode
+                ? 'Yeni hesap oluşturmak için bilgilerinizi girin.'
                 : 'Hesabınıza erişmek için bilgilerinizi girin.'}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {error && (
-              <div className="p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3 text-red-700 text-sm">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                <p>{error}</p>
-              </div>
-            )}
-
             {isRegisterMode && (
               <div className="space-y-2">
                 <label className="text-sm font-bold text-gray-700 ml-1">Ad Soyad</label>
                 <div className="relative">
                   <User className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     className="w-full pl-12 pr-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none transition-all"
                     placeholder="Adınız Soyadınız"
                     value={name}
@@ -146,8 +160,8 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
               <label className="text-sm font-bold text-gray-700 ml-1">E-posta Adresi</label>
               <div className="relative">
                 <Mail className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
-                <input 
-                  type="email" 
+                <input
+                  type="email"
                   className="w-full pl-12 pr-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none transition-all"
                   placeholder="ornek@email.com"
                   value={email}
@@ -165,8 +179,8 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
               </div>
               <div className="relative">
                 <Lock className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
-                <input 
-                  type="password" 
+                <input
+                  type="password"
                   className="w-full pl-12 pr-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none transition-all"
                   placeholder="••••••••"
                   value={password}
@@ -180,8 +194,8 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
                 <label className="text-sm font-bold text-gray-700 ml-1">Şifre Tekrar</label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
-                  <input 
-                    type="password" 
+                  <input
+                    type="password"
                     className="w-full pl-12 pr-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-4 focus:ring-blue-50 focus:border-blue-500 outline-none transition-all"
                     placeholder="••••••••"
                     value={confirmPassword}
@@ -191,19 +205,17 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
               </div>
             )}
 
-            <button 
+            <Button
               type="submit"
-              disabled={isLoading}
-              className="w-full bg-blue-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-blue-700 transition-all shadow-lg hover:shadow-blue-200 active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+              variant="primary"
+              size="lg"
+              fullWidth
+              loading={isLoading}
+              icon={<ArrowRight />}
+              iconPosition="right"
             >
-              {isLoading ? (
-                <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-              ) : (
-                <>
-                  {isRegisterMode ? 'Kayıt Ol' : 'Giriş Yap'} <ArrowRight className="w-5 h-5" />
-                </>
-              )}
-            </button>
+              {isRegisterMode ? 'Kayıt Ol' : 'Giriş Yap'}
+            </Button>
           </form>
 
           {/* Toggle Login/Register */}
@@ -211,7 +223,7 @@ const LoginView: React.FC<LoginViewProps> = ({ onLogin, onRegister }) => {
             <p className="text-sm text-gray-600 dark:text-gray-400">
               {isRegisterMode ? 'Zaten hesabınız var mı?' : 'Hesabınız yok mu?'}
               {' '}
-              <button 
+              <button
                 onClick={toggleMode}
                 className="font-bold text-blue-600 hover:underline"
               >

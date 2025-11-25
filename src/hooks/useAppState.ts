@@ -1,16 +1,16 @@
 import { useState, useEffect, useMemo } from 'react';
-import { 
-  Subject, 
-  CalendarEvent, 
-  QuestionReport, 
-  PracticeExam, 
-  Announcement, 
-  Note, 
-  Message, 
-  UserProfile, 
-  UserRole, 
+import {
+  Subject,
+  CalendarEvent,
+  QuestionReport,
+  PracticeExam,
+  Announcement,
+  Note,
+  Message,
+  UserProfile,
+  UserRole,
   ViewState,
-  EventType 
+  EventType
 } from '../types';
 import { supabase } from '../lib/supabase';
 
@@ -32,21 +32,21 @@ export const useAppState = () => {
   const [activeQuizTestId, setActiveQuizTestId] = useState<number | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
-  
+
   // Authentication State
   const [userRole, setUserRole] = useState<UserRole>('student');
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isCheckingSession, setIsCheckingSession] = useState(true); // Session kontrolü için
-  
+
   // Messages State
   const [messages, setMessages] = useState<Message[]>([]);
   const [selectedChatUserId, setSelectedChatUser] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  
+
   // Users State (for admin)
   const [users, setUsers] = useState<any[]>([]);
-  
+
   // User Stats State (for student dashboard)
   const [userStats, setUserStats] = useState<{
     totalQuestionsSolved: number;
@@ -72,7 +72,7 @@ export const useAppState = () => {
             .select('*')
             .eq('id', session.user.id)
             .single();
-          
+
           if (userData) {
             const userDataTyped = userData as any;
             setUserProfile({
@@ -160,7 +160,7 @@ export const useAppState = () => {
     try {
       console.log('🔄 Loading subjects...');
       const startTime = performance.now();
-      
+
       const { data, error } = await supabase
         .from('subjects')
         .select('*')
@@ -170,7 +170,7 @@ export const useAppState = () => {
         console.error('❌ Error loading subjects:', error);
         throw error;
       }
-      
+
       console.log('✅ Subjects loaded:', data?.length || 0);
 
       const subjectsWithDetails = await Promise.all(
@@ -210,21 +210,66 @@ export const useAppState = () => {
             topicProgressData?.map(tp => tp.topic_id) || []
           );
 
-          // Tests - sadece liste bilgileri, sorular lazy load
-          const { data: testsData } = await supabase
+          // Tests - admin için sorularla birlikte, öğrenci için lazy load
+          const { data: testsData, error: testsError } = await supabase
             .from('subject_tests')
             .select('id, title, description, difficulty, question_count')
             .eq('subject_id', subject.id)
             .order('id');
 
-          const testsWithQuestions = (testsData as any[] || []).map((test: any) => ({
-            id: parseInt(test.id),
-            title: test.title,
-            description: test.description,
-            difficulty: test.difficulty,
-            questionCount: test.question_count || 0,
-            questions: [] // Boş başlat, gerektiğinde yükle
-          }));
+          if (testsError) {
+            console.error(`❌ Error loading tests for ${subject.title}:`, testsError);
+          } else {
+            console.log(`✅ Tests loaded for ${subject.title}:`, testsData?.length || 0);
+          }
+
+          // Admin için test sorularını da yükle
+          const testsWithQuestions = await Promise.all(
+            (testsData as any[] || []).map(async (test: any) => {
+              let testQuestions: any[] = [];
+
+              // Admin ise soruları yükle
+              if (userRole === 'admin' && test.question_count > 0) {
+                const { data: questionsData } = await supabase
+                  .from('questions')
+                  .select('*')
+                  .eq('test_id', test.id.toString())
+                  .order('id');
+
+                if (questionsData && questionsData.length > 0) {
+                  testQuestions = questionsData.map((q: any) => {
+                    let options = [];
+                    try {
+                      options = typeof q.options === 'string' ? JSON.parse(q.options) : q.options;
+                    } catch (e) {
+                      console.error('Error parsing options for test question:', q.id, e);
+                      options = [];
+                    }
+
+                    return {
+                      id: parseInt(q.id),
+                      text: q.text,
+                      options: options,
+                      correctAnswer: q.correct_answer,
+                      explanation: q.explanation || '',
+                      subjectId: subject.id,
+                      testId: parseInt(test.id)
+                    };
+                  });
+                  console.log(`📝 Loaded ${testQuestions.length} questions for test: ${test.title}`);
+                }
+              }
+
+              return {
+                id: parseInt(test.id),
+                title: test.title,
+                description: test.description,
+                difficulty: test.difficulty,
+                questionCount: test.question_count || 0,
+                questions: testQuestions // Admin için dolu, öğrenci için boş
+              };
+            })
+          );
 
           // Admin için soruları yükle, öğrenci için lazy load
           let questionsData: any[] = [];
@@ -251,13 +296,25 @@ export const useAppState = () => {
               content: t.content || '', // İçeriği yükle
               isCompleted: completedTopicIds.has(t.id.toString())
             })),
-            questions: questionsData.map((q: any) => ({
-              id: parseInt(q.id),
-              text: q.text,
-              options: [q.option_a, q.option_b, q.option_c, q.option_d],
-              correctAnswer: q.correct_answer,
-              explanation: q.explanation
-            })),
+            questions: questionsData.map((q: any) => {
+              // Options JSON string olarak saklanıyor, parse et
+              let options = [];
+              try {
+                options = typeof q.options === 'string' ? JSON.parse(q.options) : q.options;
+              } catch (e) {
+                console.error('Error parsing options for question:', q.id, e);
+                options = [];
+              }
+
+              return {
+                id: parseInt(q.id),
+                text: q.text,
+                options: options,
+                correctAnswer: q.correct_answer,
+                explanation: q.explanation || '',
+                testId: q.test_id ? parseInt(q.test_id) : undefined
+              };
+            }),
             tests: testsWithQuestions
           };
         })
@@ -326,10 +383,10 @@ export const useAppState = () => {
 
   const loadEvents = async () => {
     if (!userProfile) return;
-    
+
     try {
       console.log('📅 Loading events...');
-      
+
       // Admin tüm etkinlikleri görebilir, öğrenciler sadece aktif olanları
       let query = supabase
         .from('calendar_events')
@@ -364,7 +421,7 @@ export const useAppState = () => {
 
   const loadNotes = async () => {
     if (!userProfile) return;
-    
+
     try {
       const { data, error } = await supabase
         .from('notes')
@@ -397,7 +454,7 @@ export const useAppState = () => {
 
   const loadMessages = async () => {
     if (!userProfile) return;
-    
+
     try {
       console.log('📬 Loading messages for user:', userProfile.id);
       const { data, error } = await supabase
@@ -417,9 +474,11 @@ export const useAppState = () => {
         id: msg.id, // ID'yi olduğu gibi kullan (BIGINT veya UUID olabilir)
         senderId: msg.sender_id,
         receiverId: msg.receiver_id,
-        content: msg.content,
+        message: msg.message, // DB kolonu: message
+        content: msg.message, // Geriye dönük uyumluluk
+        subject: msg.subject, // DB kolonu: subject
         timestamp: msg.created_at,
-        isRead: msg.is_read
+        isRead: msg.status === 'read' // DB kolonu: status (enum: read/unread)
       }));
 
       setMessages(messagesData);
@@ -430,7 +489,7 @@ export const useAppState = () => {
 
   const loadReports = async () => {
     if (userRole !== 'admin') return;
-    
+
     try {
       const { data, error } = await supabase
         .from('question_reports')
@@ -461,10 +520,10 @@ export const useAppState = () => {
   };
 
   const loadUsers = async () => {
-    
+
     try {
       console.log('🔄 Loading users...');
-      
+
       // Admin ise öğrencileri, öğrenci ise admin'i yükle
       const targetRole = userRole === 'admin' ? 'student' : 'admin';
       const { data, error } = await supabase
@@ -521,10 +580,10 @@ export const useAppState = () => {
 
             // Toplam çözülen soru
             const totalQuestions = quizResults?.reduce((sum, result) => sum + (result.total_questions || 0), 0) || 0;
-            
+
             // Toplam doğru cevap
             const totalCorrect = quizResults?.reduce((sum, result) => sum + (result.correct_answers || 0), 0) || 0;
-            
+
             // Ortalama başarı
             const averageScore = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
 
@@ -532,7 +591,7 @@ export const useAppState = () => {
             const subjectPerformance: any[] = [];
             if (quizResults && quizResults.length > 0) {
               const subjectMap = new Map<string, { total: number; correct: number }>();
-              
+
               quizResults.forEach(result => {
                 const subjectId = result.subject_id;
                 if (subjectId) {
@@ -555,7 +614,7 @@ export const useAppState = () => {
                     .single();
 
                   const score = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
-                  
+
                   subjectPerformance.push({
                     subjectTitle: subjectData?.title || subjectId,
                     score
@@ -569,9 +628,9 @@ export const useAppState = () => {
             // Son sınavlar
             const recentExams = quizResults?.slice(0, 5).map(result => ({
               title: result.subject_id || 'Genel Quiz',
-              date: new Date(result.completed_at).toLocaleDateString('tr-TR', { 
-                day: 'numeric', 
-                month: 'short' 
+              date: new Date(result.completed_at).toLocaleDateString('tr-TR', {
+                day: 'numeric',
+                month: 'short'
               }),
               score: result.score_percentage
             })) || [];
@@ -619,15 +678,15 @@ export const useAppState = () => {
       console.log('⚠️ No user profile, skipping stats');
       return;
     }
-    
+
     if (userRole !== 'student') {
       console.log('ℹ️ User is not a student, skipping stats');
       return;
     }
-    
+
     try {
       console.log('📊 Loading user stats for:', userProfile.id);
-      
+
       // Quiz results'tan istatistikleri çek
       const { data: quizResults, error } = await supabase
         .from('quiz_results')
@@ -662,10 +721,10 @@ export const useAppState = () => {
 
       // Toplam çözülen soru sayısı
       const totalQuestions = quizResults.reduce((sum, result) => sum + (result.total_questions || 0), 0);
-      
+
       // Toplam doğru cevap sayısı
       const totalCorrect = quizResults.reduce((sum, result) => sum + (result.correct_answers || 0), 0);
-      
+
       // Başarı oranı
       const successRate = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
 
@@ -676,15 +735,15 @@ export const useAppState = () => {
         const date = new Date(today);
         date.setDate(date.getDate() - (6 - i));
         const dayName = weekDays[date.getDay()];
-        
+
         // Bu güne ait quiz sonuçlarını say
         const dayResults = quizResults.filter(result => {
           const resultDate = new Date(result.completed_at);
           return resultDate.toDateString() === date.toDateString();
         });
-        
+
         const count = dayResults.reduce((sum, result) => sum + (result.total_questions || 0), 0);
-        
+
         return { day: dayName, count };
       });
 
@@ -709,18 +768,18 @@ export const useAppState = () => {
           // Subject bilgisini veritabanından al (subjects state'i güvenilir olmayabilir)
           let subjectTitle = result.subject_id || 'Genel Quiz';
           let testTitle = '';
-          
+
           try {
             const { data: subjectData } = await supabase
               .from('subjects')
               .select('title')
               .eq('id', result.subject_id)
               .single();
-            
+
             if (subjectData) {
               subjectTitle = subjectData.title;
             }
-            
+
             // Test bilgisini al (eğer test_id varsa)
             if (result.test_id) {
               const { data: testData } = await supabase
@@ -728,7 +787,7 @@ export const useAppState = () => {
                 .select('title')
                 .eq('id', result.test_id)
                 .single();
-              
+
               if (testData) {
                 testTitle = testData.title;
               } else {
@@ -738,14 +797,14 @@ export const useAppState = () => {
           } catch (err) {
             // Sessizce atla - kritik değil
           }
-          
+
           return {
             title: subjectTitle,
             testTitle: testTitle,
             type: 'Quiz',
             score: `%${result.score_percentage}`,
-            date: new Date(result.completed_at).toLocaleDateString('tr-TR', { 
-              day: 'numeric', 
+            date: new Date(result.completed_at).toLocaleDateString('tr-TR', {
+              day: 'numeric',
               month: 'short',
               hour: '2-digit',
               minute: '2-digit'
@@ -763,37 +822,37 @@ export const useAppState = () => {
           // Subject ve topic bilgisini veritabanından al
           let subjectTitle = tp.subject_id;
           let topicTitle = `Konu ${tp.topic_id}`;
-          
+
           try {
             const { data: subjectData } = await supabase
               .from('subjects')
               .select('title')
               .eq('id', tp.subject_id)
               .single();
-            
+
             if (subjectData) {
               subjectTitle = subjectData.title;
             }
-            
+
             const { data: topicData } = await supabase
               .from('topics')
               .select('title')
               .eq('id', parseInt(tp.topic_id))
               .single();
-            
+
             if (topicData) {
               topicTitle = topicData.title;
             }
           } catch (err) {
             // Sessizce atla - kritik değil
           }
-          
+
           return {
             title: subjectTitle,
             type: 'Topic',
             score: '✓',
-            date: new Date(tp.completed_at).toLocaleDateString('tr-TR', { 
-              day: 'numeric', 
+            date: new Date(tp.completed_at).toLocaleDateString('tr-TR', {
+              day: 'numeric',
               month: 'short',
               hour: '2-digit',
               minute: '2-digit'
@@ -852,7 +911,7 @@ export const useAppState = () => {
     users,
     isCheckingSession,
     userStats,
-    
+
     // Setters
     setSubjects,
     setView,
@@ -877,7 +936,7 @@ export const useAppState = () => {
     setSelectedChatUser,
     setLoading,
     setUsers,
-    
+
     // Loaders
     loadSubjects,
     loadAnnouncements,
